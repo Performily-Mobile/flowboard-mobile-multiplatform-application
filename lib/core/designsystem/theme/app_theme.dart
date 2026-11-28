@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flowboard/core/designsystem/appearance/app_palette.dart';
 import 'package:flowboard/core/designsystem/theme/app_colors.dart';
 import 'package:flowboard/core/designsystem/theme/app_glass.dart';
 import 'package:flowboard/core/designsystem/theme/app_shapes.dart';
@@ -7,16 +8,38 @@ import 'package:flowboard/core/designsystem/theme/app_typography.dart';
 /// Theme of the app: colors, typography, shapes and the liquid glass material.
 ///
 /// Scaffolds are transparent so the glass background painted behind every route shows through.
+///
+/// Chips and outlined buttons share the light hairline of the cards, so no control has a darker
+/// outline than the blocks around it. With [glass] on (the "Vidrio" card style) they also become
+/// frosted like the cards, and filled buttons get a glass sheen: a light rim, a soft top gloss
+/// and a shadow tinted with their own color.
 class AppTheme {
   const AppTheme._();
 
-  /// Light theme.
-  static ThemeData light() => _build(_lightScheme(), GlassTokens.light);
+  /// Light theme with the accent colors of [palette]; [glass] turns the controls into glass.
+  static ThemeData light({AppPalette palette = AppPalette.flowboard, bool glass = false}) =>
+      _build(_lightScheme(palette), GlassTokens.light, glass);
 
-  /// Dark theme.
-  static ThemeData dark() => _build(_darkScheme(), GlassTokens.dark);
+  /// Dark theme with the accent colors of [palette]; [glass] turns the controls into glass.
+  static ThemeData dark({AppPalette palette = AppPalette.flowboard, bool glass = false}) =>
+      _build(_darkScheme(palette), GlassTokens.dark, glass);
 
-  static ColorScheme _lightScheme() {
+  static ColorScheme _lightScheme(AppPalette palette) {
+    if (palette != AppPalette.flowboard) {
+      // Only the accents change: surfaces, text, outlines and errors stay the same.
+      return ColorScheme.fromSeed(seedColor: palette.seed, dynamicSchemeVariant: palette.variant).copyWith(
+        surface: AppColors.surface,
+        onSurface: AppColors.onSurface,
+        onSurfaceVariant: AppColors.onSurfaceVariant,
+        surfaceContainer: AppColors.surfaceContainer,
+        surfaceContainerLow: AppColors.surfaceContainerLow,
+        surfaceContainerHigh: AppColors.surfaceContainerHigh,
+        outline: AppColors.outline,
+        outlineVariant: AppColors.outlineVariant,
+        error: AppColors.error,
+        errorContainer: AppColors.errorContainer,
+      );
+    }
     return ColorScheme.fromSeed(seedColor: AppColors.primary).copyWith(
       primary: AppColors.primary,
       onPrimary: AppColors.onPrimary,
@@ -37,7 +60,19 @@ class AppTheme {
     );
   }
 
-  static ColorScheme _darkScheme() {
+  static ColorScheme _darkScheme(AppPalette palette) {
+    if (palette != AppPalette.flowboard) {
+      return ColorScheme.fromSeed(
+        seedColor: palette.seed,
+        brightness: Brightness.dark,
+        dynamicSchemeVariant: palette.variant,
+      ).copyWith(
+        surface: AppColors.surfaceDark,
+        onSurface: AppColors.onSurfaceDark,
+        onSurfaceVariant: AppColors.onSurfaceVariantDark,
+        outline: AppColors.outlineDark,
+      );
+    }
     return ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       brightness: Brightness.dark,
@@ -54,7 +89,33 @@ class AppTheme {
     );
   }
 
-  static ThemeData _build(ColorScheme scheme, GlassTokens glass) {
+  /// Gloss painted over filled buttons in the glass style; disabled buttons stay plain.
+  static Widget _glassSheen(BuildContext context, Set<WidgetState> states, Widget? child) {
+    final Widget content = child ?? const SizedBox.shrink();
+    if (states.contains(WidgetState.disabled)) return content;
+    return DecoratedBox(
+      decoration: const ShapeDecoration(
+        shape: StadiumBorder(side: BorderSide(color: Color(0x4DFFFFFF))),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[Color(0x38FFFFFF), Color(0x0DFFFFFF), Color(0x00FFFFFF)],
+          stops: <double>[0, 0.5, 1],
+        ),
+      ),
+      child: content,
+    );
+  }
+
+  static ThemeData _build(ColorScheme scheme, GlassTokens glass, bool glassControls) {
+    final bool dark = scheme.brightness == Brightness.dark;
+    // Same edge and fill as the cards: the hairline of the solid cards, or the light rim and
+    // translucent fill of the glass cards.
+    final Color hairline = glassControls ? (dark ? const Color(0x24FFFFFF) : const Color(0xD9FFFFFF)) : glass.border;
+    final Color controlFill = glassControls ? (dark ? const Color(0xB3222934) : const Color(0xC7FFFFFF)) : glass.surface;
+    final Color controlShadow = dark ? const Color(0x59000000) : const Color(0x261C3A5E);
+    final double controlElevation = glassControls ? 2 : 0;
+
     final ThemeData base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
@@ -108,14 +169,25 @@ class AppTheme {
           minimumSize: const Size(64, 52),
           shape: const StadiumBorder(),
           textStyle: textTheme.labelLarge,
+        ).copyWith(
+          elevation: glassControls
+              ? WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+                  if (states.contains(WidgetState.disabled)) return 0;
+                  return states.contains(WidgetState.pressed) ? 1 : 3;
+                })
+              : null,
+          shadowColor: glassControls ? WidgetStatePropertyAll<Color>(scheme.primary.withValues(alpha: 0.45)) : null,
+          backgroundBuilder: glassControls ? _glassSheen : null,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(64, 48),
           shape: const StadiumBorder(),
-          backgroundColor: glass.surface,
-          side: BorderSide(color: scheme.outlineVariant),
+          backgroundColor: controlFill,
+          side: BorderSide(color: hairline),
+          elevation: controlElevation,
+          shadowColor: controlShadow,
           textStyle: textTheme.labelLarge,
         ),
       ),
@@ -127,9 +199,19 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         shape: const StadiumBorder(),
-        backgroundColor: glass.surface,
+        backgroundColor: controlFill,
         selectedColor: scheme.secondaryContainer,
-        side: BorderSide(color: scheme.outlineVariant),
+        // Unselected chips take the edge of the cards; selected ones blend with their fill
+        // (or keep the light rim in the glass style).
+        side: WidgetStateBorderSide.resolveWith((Set<WidgetState> states) {
+          if (states.contains(WidgetState.selected) && !glassControls) {
+            return BorderSide(color: scheme.secondaryContainer);
+          }
+          return BorderSide(color: hairline);
+        }),
+        elevation: controlElevation,
+        pressElevation: controlElevation,
+        shadowColor: controlShadow,
         labelStyle: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w500),
       ),
       menuTheme: MenuThemeData(
@@ -179,7 +261,10 @@ class AppTheme {
         elevation: 2,
         highlightElevation: 4,
         extendedTextStyle: textTheme.labelLarge,
-        shape: const RoundedRectangleBorder(borderRadius: AppShapes.large),
+        shape: RoundedRectangleBorder(
+          borderRadius: AppShapes.large,
+          side: glassControls ? BorderSide(color: hairline) : BorderSide.none,
+        ),
       ),
       dividerTheme: DividerThemeData(
         color: scheme.outlineVariant.withValues(alpha: 0.5),
