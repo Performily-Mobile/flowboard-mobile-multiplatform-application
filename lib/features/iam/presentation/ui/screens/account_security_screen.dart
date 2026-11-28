@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flowboard/core/designsystem/component/flowboard_top_bar.dart';
 import 'package:flowboard/core/designsystem/component/glass_dialog.dart';
@@ -7,6 +9,7 @@ import 'package:flowboard/core/di/injection.dart';
 import 'package:flowboard/core/navigation/modal_sync.dart';
 import 'package:flowboard/features/iam/presentation/state/account_security_ui_state.dart';
 import 'package:flowboard/features/iam/presentation/ui/components/iam_common.dart';
+import 'package:flowboard/features/iam/presentation/ui/components/account_dialogs.dart';
 import 'package:flowboard/features/iam/presentation/ui/components/iam_labels.dart';
 import 'package:flowboard/features/iam/presentation/ui/navigation/iam_navigation.dart';
 import 'package:flowboard/features/iam/presentation/viewmodel/account_security_view_model.dart';
@@ -41,15 +44,21 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
 
   void _onStateChanged() {
     if (!mounted) return;
-    final AccountDialog dialog = _viewModel.state.activeDialog;
+    final AccountSecurityUiState state = _viewModel.state;
+    final AccountDialog dialog = state.activeDialog;
     _dialog.sync(context, dialog == AccountDialog.none ? null : dialog);
+    final String? message = state.snackbarMessage;
+    if (message != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      scheduleMicrotask(_viewModel.consumeMessage);
+    }
   }
 
   Future<void> _openDialog(BuildContext context, AccountDialog dialog) {
     return showGlassDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) => switch (dialog) {
-        AccountDialog.signOut => _SignOutDialog(
+        AccountDialog.signOut => SignOutDialog(
             onConfirm: _viewModel.confirmSignOut,
             onDismiss: _viewModel.closeDialog,
           ),
@@ -58,6 +67,23 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
             message: 'La traducción completa al inglés todavía no está disponible. La aplicación permanece en '
                 'español.',
             onDismiss: _viewModel.closeDialog,
+          ),
+        AccountDialog.disablePayslipLock => ListenableBuilder(
+            listenable: _viewModel,
+            builder: (BuildContext context, Widget? child) {
+              final AccountSecurityUiState state = _viewModel.state;
+              return DisablePayslipLockDialog(
+                email: state.username,
+                password: state.password,
+                isPasswordVisible: state.isPasswordVisible,
+                error: state.passwordError,
+                isSaving: state.isSavingPayslipLock,
+                onPasswordChange: _viewModel.onPasswordChange,
+                onToggleVisibility: _viewModel.togglePasswordVisibility,
+                onConfirm: _viewModel.confirmDisablePayslipLock,
+                onDismiss: _viewModel.closeDialog,
+              );
+            },
           ),
         AccountDialog.notifications || AccountDialog.none => _InfoDialog(
             title: 'Notificaciones del dispositivo',
@@ -105,11 +131,21 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
                     IamSettingsSection(
                       title: 'Seguridad',
                       children: <Widget>[
-                        const IamSettingsTile(
+                        IamSettingsTile(
                           icon: Icons.fingerprint,
-                          title: 'Desbloqueo con huella',
-                          subtitle: 'Disponible cuando se integre la autenticación biométrica',
-                          trailing: Switch(value: false, onChanged: null),
+                          title: 'Proteger mis boletas',
+                          subtitle: state.payslipLockEnabled
+                              ? 'Pide tu huella o el PIN del teléfono antes de mostrarlas'
+                              : 'Se muestran sin pedir huella ni PIN',
+                          trailing: Switch(
+                            value: state.payslipLockEnabled,
+                            onChanged: state.isLoadingPayslipLock || state.isSavingPayslipLock
+                                ? null
+                                : _viewModel.onPayslipLockChanged,
+                          ),
+                          onTap: state.isLoadingPayslipLock || state.isSavingPayslipLock
+                              ? null
+                              : () => _viewModel.onPayslipLockChanged(!state.payslipLockEnabled),
                         ),
                         IamSettingsTile(
                           icon: FlowboardIcons.lock,
@@ -175,36 +211,6 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
           ),
         );
       },
-    );
-  }
-}
-
-/// Confirmation shown before signing out.
-class _SignOutDialog extends StatelessWidget {
-  const _SignOutDialog({required this.onConfirm, required this.onDismiss});
-
-  final VoidCallback onConfirm;
-  final VoidCallback onDismiss;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    return GlassDialog(
-      icon: Icon(Icons.logout, color: scheme.error),
-      title: '¿Cerrar sesión?',
-      content: Text(
-        'Tu sesión terminará en este dispositivo y se borrarán los datos de acceso guardados. Necesitarás tu '
-        'contraseña para volver a ingresar.',
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-      ),
-      actions: <Widget>[
-        TextButton(onPressed: onDismiss, child: const Text('Cancelar')),
-        FilledButton(
-          onPressed: onConfirm,
-          style: FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
-          child: const Text('Cerrar sesión'),
-        ),
-      ],
     );
   }
 }

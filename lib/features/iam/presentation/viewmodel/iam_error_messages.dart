@@ -1,7 +1,7 @@
 import 'package:flowboard/core/network/api_exception.dart';
 
 /// Action that failed, used to choose the message of an error.
-enum IamAction { signIn, changePassword, signOut, loadAccounts, changeRole, resetPassword }
+enum IamAction { signIn, changePassword, signOut, loadAccounts, changeRole, resetPassword, verifyPassword }
 
 /// Readable text of an error raised by a use case or the API.
 ///
@@ -35,6 +35,9 @@ String iamErrorMessage(Object error, IamAction action, String fallback) {
       if (has('invalid role')) return 'El rol elegido no es válido.';
     case IamAction.resetPassword:
       if (has('account disabled')) return 'La cuenta está deshabilitada.';
+    case IamAction.verifyPassword:
+      if (status == 401 || has('invalid credentials')) return 'La contraseña no es correcta.';
+      if (status == 403 || has('account disabled')) return 'Tu cuenta está inhabilitada.';
     case IamAction.signOut:
     case IamAction.loadAccounts:
       break;
