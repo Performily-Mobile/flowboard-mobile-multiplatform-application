@@ -25,6 +25,11 @@ import 'package:flowboard/features/iam/presentation/viewmodel/account_security_v
 import 'package:flowboard/features/iam/presentation/viewmodel/accounts_view_model.dart';
 import 'package:flowboard/features/iam/presentation/viewmodel/login_view_model.dart';
 import 'package:flowboard/features/iam/presentation/viewmodel/password_change_view_model.dart';
+import 'package:flowboard/features/iam/application/usecase/biometric_sign_in_use_case.dart';
+import 'package:flowboard/features/iam/domain/repository/biometric_authenticator.dart';
+import 'package:flowboard/features/iam/domain/repository/biometric_credential_store.dart';
+import 'package:flowboard/features/iam/infrastructure/local/local_auth_biometric_authenticator.dart';
+import 'package:flowboard/features/iam/infrastructure/local/secure_biometric_credential_store.dart';
 
 /// Registers the dependencies of the IAM bounded context and its routes.
 ///
@@ -54,7 +59,11 @@ void setupIamDependencies() {
     ..registerLazySingleton<ChangePasswordUseCase>(
         () => ChangePasswordUseCase(repository: getIt<IamRepository>(), sessionManager: getIt<SessionManager>()))
     ..registerLazySingleton<SignOutUseCase>(
-        () => SignOutUseCase(repository: getIt<IamRepository>(), sessionManager: getIt<SessionManager>()))
+        () => SignOutUseCase(
+              repository: getIt<IamRepository>(),
+              sessionManager: getIt<SessionManager>(),
+              biometricStore: getIt<BiometricCredentialStore>(),
+            ))
     ..registerLazySingleton<RestoreSessionUseCase>(
         () => RestoreSessionUseCase(sessionManager: getIt<SessionManager>()))
     ..registerLazySingleton<GetAccountsUseCase>(() => GetAccountsUseCase(repository: getIt<IamRepository>()))
@@ -62,7 +71,18 @@ void setupIamDependencies() {
         () => ChangeAccountRoleUseCase(repository: getIt<IamRepository>()))
     ..registerLazySingleton<ResetAccountPasswordUseCase>(
         () => ResetAccountPasswordUseCase(repository: getIt<IamRepository>()))
-    ..registerFactory<LoginViewModel>(() => LoginViewModel(signIn: getIt<SignInUseCase>()))
+    ..registerLazySingleton<BiometricCredentialStore>(
+        () => const SecureBiometricCredentialStore(storage: FlutterSecureStorage()))
+    ..registerLazySingleton<BiometricAuthenticator>(() => LocalAuthBiometricAuthenticator())
+    ..registerLazySingleton<BiometricSignInUseCase>(() => BiometricSignInUseCase(
+          signIn: getIt<SignInUseCase>(),
+          store: getIt<BiometricCredentialStore>(),
+          authenticator: getIt<BiometricAuthenticator>(),
+        ))
+    ..registerFactory<LoginViewModel>(() => LoginViewModel(
+          signIn: getIt<SignInUseCase>(),
+          biometricSignIn: getIt<BiometricSignInUseCase>(),
+        ))
     ..registerFactory<PasswordChangeViewModel>(() => PasswordChangeViewModel(
           changePassword: getIt<ChangePasswordUseCase>(),
           signOut: getIt<SignOutUseCase>(),

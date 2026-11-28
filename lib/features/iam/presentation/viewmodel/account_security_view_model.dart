@@ -21,6 +21,9 @@ class AccountSecurityViewModel extends ViewModel<AccountSecurityUiState> {
     required this.enablePayslipLock,
     required this.disablePayslipLock,
   }) : super(_initialState(sessionManager.current)) {
+    // Every screen with the switch has its own view model, so each one listens to the shared
+    // settings: changing the protection in one place updates the others at once.
+    payslipLockSettings.addListener(_loadPayslipLock);
     _loadPayslipLock();
   }
 
@@ -39,6 +42,12 @@ class AccountSecurityViewModel extends ViewModel<AccountSecurityUiState> {
   Future<void> _loadPayslipLock() async {
     final bool enabled = await payslipLockSettings.isEnabled();
     update((AccountSecurityUiState s) => s.copyWith(payslipLockEnabled: enabled, isLoadingPayslipLock: false));
+  }
+
+  @override
+  void dispose() {
+    payslipLockSettings.removeListener(_loadPayslipLock);
+    super.dispose();
   }
 
   /// Opens [dialog]; [AccountDialog.none] closes the open one.

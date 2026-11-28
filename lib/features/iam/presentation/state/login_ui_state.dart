@@ -10,6 +10,9 @@ class LoginUiState {
     this.isSubmitting = false,
     this.errorMessage,
     this.isRecoveryVisible = false,
+    this.isBiometricAvailable = false,
+    this.isBiometricEnabled = false,
+    this.enableBiometric = false,
   });
 
   final String username;
@@ -20,6 +23,21 @@ class LoginUiState {
 
   /// True while the "recover access" page is shown instead of the form.
   final bool isRecoveryVisible;
+
+  /// True when the device can read a fingerprint.
+  final bool isBiometricAvailable;
+
+  /// True when the fingerprint sign-in is already enabled: "Ingresar con huella" is shown.
+  final bool isBiometricEnabled;
+
+  /// Switch "Activar ingreso con huella" of the password sign-in.
+  final bool enableBiometric;
+
+  /// The switch is offered when the device has a fingerprint and the sign-in is not enabled yet.
+  bool get canOfferBiometric => isBiometricAvailable && !isBiometricEnabled;
+
+  /// "Ingresar con huella" is offered when it is enabled and the device still reads fingerprints.
+  bool get canUseBiometric => isBiometricAvailable && isBiometricEnabled && !isSubmitting;
 
   /// True when both fields are filled and no request is running.
   bool get canSubmit => username.trim().isNotEmpty && password.isNotEmpty && !isSubmitting;
@@ -32,6 +50,9 @@ class LoginUiState {
     bool? isSubmitting,
     Object? errorMessage = _keep,
     bool? isRecoveryVisible,
+    bool? isBiometricAvailable,
+    bool? isBiometricEnabled,
+    bool? enableBiometric,
   }) {
     return LoginUiState(
       username: username ?? this.username,
@@ -40,6 +61,9 @@ class LoginUiState {
       isSubmitting: isSubmitting ?? this.isSubmitting,
       errorMessage: identical(errorMessage, _keep) ? this.errorMessage : errorMessage as String?,
       isRecoveryVisible: isRecoveryVisible ?? this.isRecoveryVisible,
+      isBiometricAvailable: isBiometricAvailable ?? this.isBiometricAvailable,
+      isBiometricEnabled: isBiometricEnabled ?? this.isBiometricEnabled,
+      enableBiometric: enableBiometric ?? this.enableBiometric,
     );
   }
 }

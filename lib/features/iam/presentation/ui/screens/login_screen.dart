@@ -177,6 +177,24 @@ class _LoginForm extends StatelessWidget {
                         IamBanner(text: errorMessage),
                         const SizedBox(height: AppSpacing.l),
                       ],
+                      if (state.isBiometricEnabled && state.isBiometricAvailable) ...<Widget>[
+                        _BiometricButton(
+                          height: _controlHeight,
+                          enabled: state.canUseBiometric,
+                          onPressed: viewModel.submitBiometric,
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
+                          child: Row(
+                            spacing: AppSpacing.m,
+                            children: <Widget>[
+                              const Expanded(child: Divider()),
+                              Text('o con tu contraseña', style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                              const Expanded(child: Divider()),
+                            ],
+                          ),
+                        ),
+                      ],
                       Theme(
                         data: _fieldTheme(theme),
                         child: AutofillGroup(
@@ -209,6 +227,14 @@ class _LoginForm extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (state.canOfferBiometric) ...<Widget>[
+                        const SizedBox(height: AppSpacing.m),
+                        _EnableBiometricTile(
+                          value: state.enableBiometric,
+                          enabled: !state.isSubmitting,
+                          onChanged: viewModel.toggleEnableBiometric,
+                        ),
+                      ],
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
@@ -222,6 +248,7 @@ class _LoginForm extends StatelessWidget {
                         height: _controlHeight,
                         enabled: state.canSubmit,
                         isLoading: state.isSubmitting,
+                        secondary: state.isBiometricEnabled && state.isBiometricAvailable,
                         onPressed: onSubmit,
                       ),
                       const SizedBox(height: AppSpacing.xxl + AppSpacing.l),
@@ -286,6 +313,7 @@ class _PrimaryPillButton extends StatelessWidget {
     required this.enabled,
     required this.isLoading,
     required this.onPressed,
+    this.secondary = false,
   });
 
   final double height;
@@ -293,10 +321,14 @@ class _PrimaryPillButton extends StatelessWidget {
   final bool isLoading;
   final VoidCallback onPressed;
 
+  /// True when "Ingresar con huella" is the main action: this button turns tonal, so the screen
+  /// keeps one primary action.
+  final bool secondary;
+
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
-    final bool active = enabled || isLoading;
+    final bool active = (enabled || isLoading) && !secondary;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       decoration: BoxDecoration(
@@ -316,6 +348,8 @@ class _PrimaryPillButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           minimumSize: Size.fromHeight(height),
           shape: const StadiumBorder(),
+          backgroundColor: secondary ? scheme.secondaryContainer : null,
+          foregroundColor: secondary ? scheme.onSecondaryContainer : null,
           disabledBackgroundColor: isLoading ? scheme.primary : null,
           disabledForegroundColor: isLoading ? scheme.onPrimary : null,
           textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
@@ -334,6 +368,87 @@ class _PrimaryPillButton extends StatelessWidget {
                 ],
               )
             : const Text('Ingresar'),
+      ),
+    );
+  }
+}
+
+/// "Ingresar con huella": the main action once the fingerprint sign-in is enabled.
+class _BiometricButton extends StatelessWidget {
+  const _BiometricButton({required this.height, required this.enabled, required this.onPressed});
+
+  final double height;
+  final bool enabled;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(height / 2),
+        boxShadow: enabled
+            ? <BoxShadow>[
+                BoxShadow(color: scheme.primary.withValues(alpha: 0.28), blurRadius: 18, offset: const Offset(0, 8)),
+              ]
+            : const <BoxShadow>[],
+      ),
+      child: FilledButton.icon(
+        onPressed: enabled ? onPressed : null,
+        style: FilledButton.styleFrom(
+          minimumSize: Size.fromHeight(height),
+          shape: const StadiumBorder(),
+          textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        icon: const Icon(Icons.fingerprint, size: 24),
+        label: const Text('Ingresar con huella'),
+      ),
+    );
+  }
+}
+
+/// Switch "Activar ingreso con huella", offered while signing in with the password on a phone
+/// that reads fingerprints.
+class _EnableBiometricTile extends StatelessWidget {
+  const _EnableBiometricTile({required this.value, required this.enabled, required this.onChanged});
+
+  final bool value;
+  final bool enabled;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    return Material(
+      color: theme.brightness == Brightness.dark ? scheme.surfaceContainerHigh : Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: enabled ? onChanged : null,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.l, AppSpacing.s, AppSpacing.s, AppSpacing.s),
+          child: Row(
+            spacing: AppSpacing.m,
+            children: <Widget>[
+              Icon(Icons.fingerprint, color: scheme.primary),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: <Widget>[
+                    Text('Activar ingreso con huella', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500)),
+                    Text(
+                      'La próxima vez entra sin escribir tu contraseña',
+                      style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(value: value, onChanged: enabled ? (bool _) => onChanged() : null),
+            ],
+          ),
+        ),
       ),
     );
   }
