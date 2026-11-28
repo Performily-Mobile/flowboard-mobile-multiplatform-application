@@ -1,5 +1,8 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:http/http.dart' as http;
+import 'package:flowboard/core/designsystem/appearance/appearance_settings.dart';
+import 'package:flowboard/core/designsystem/appearance/appearance_store.dart';
 import 'package:flowboard/core/navigation/feature_route_registry.dart';
 import 'package:flowboard/core/navigation/tab_switcher.dart';
 import 'package:flowboard/core/network/api_client.dart';
@@ -34,6 +37,9 @@ void setupDependencies() {
       () => CurrentEmployeeProvider(sessionManager: getIt<SessionManager>()));
   getIt.registerLazySingleton<FeatureRouteRegistry>(() => FeatureRouteRegistry());
   getIt.registerLazySingleton<TabSwitcher>(() => TabSwitcher());
+  getIt.registerLazySingleton<AppearanceSettings>(() => AppearanceSettings(
+        store: const SecureAppearancePreferencesStore(storage: FlutterSecureStorage()),
+      ));
 
   setupIamDependencies();
   setupWorkspaceDependencies();
