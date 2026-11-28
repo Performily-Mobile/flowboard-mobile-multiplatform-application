@@ -7,7 +7,7 @@ class RequestColors {
   const RequestColors._();
 
   static const Color pending = AppColors.awaitingContainer;
-  static const Color underReview = AppColors.surfaceContainerLow;
+  static const Color underReview = AppColors.primaryContainer;
   static const Color approved = AppColors.activeContainer;
   static const Color rejected = Color(0xFFFFCBC5);
   static const Color cancelled = AppColors.surfaceContainerHigh;

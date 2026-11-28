@@ -125,6 +125,15 @@ class RequestFormatters {
     ].join(' · ');
   }
 
+  /// What the approver asked of a request under review: their comment when they wrote one.
+  static String reviewNote(Request request) {
+    final RequestHistoryEntry? change = request.lastChange;
+    final String who = shortName(change?.actorName ?? request.approverName);
+    final String? comment = change?.comment;
+    if (comment == null || comment.trim().isEmpty) return '$who pidió más información';
+    return '$who pidió: "${comment.trim()}"';
+  }
+
   /// Short detail of one of the viewer's requests, by its status.
   static String myRequestDetail(Request request) {
     final String approver = shortName(request.approverName);
@@ -134,7 +143,8 @@ class RequestFormatters {
       case RequestStatus.inProgress:
         return 'Aprobador: $approver · Enviada el ${shortDate(request.submittedAt)}';
       case RequestStatus.underReview:
-        return 'Aprobador: $approver · Se pidió más información';
+        // The card explains the request for information in its own row.
+        return 'Aprobador: $approver · Enviada el ${shortDate(request.submittedAt)}';
       case RequestStatus.approved:
         final String? actor = change?.actorName;
         return 'Aprobada por ${actor == null ? approver : shortName(actor)}$changeDate';

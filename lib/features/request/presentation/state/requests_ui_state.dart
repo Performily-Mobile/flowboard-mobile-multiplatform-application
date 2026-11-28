@@ -145,11 +145,11 @@ class RequestsUiState {
   /// True when the viewer can approve or reject [request]: nobody resolves their own request.
   bool canResolve(Request request) => request.requesterId != viewerId;
 
-  /// Text of a tab, with the number of pending requests where it applies.
+  /// Text of a tab; the number of pending requests is shown only when there are some.
   String tabLabel(RequestsTab tab) => switch (tab) {
         RequestsTab.mine => 'Mías',
-        RequestsTab.toApprove => 'Por aprobar ($pendingTotal)',
-        RequestsTab.hrInbox => 'RR.HH. ($pendingTotal)',
+        RequestsTab.toApprove => pendingTotal == 0 ? 'Por aprobar' : 'Por aprobar ($pendingTotal)',
+        RequestsTab.hrInbox => pendingTotal == 0 ? 'RR.HH.' : 'RR.HH. ($pendingTotal)',
         RequestsTab.all => 'Todas',
       };
 

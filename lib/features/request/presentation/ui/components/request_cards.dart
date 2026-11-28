@@ -2,16 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flowboard/core/designsystem/component/flowboard_overflow_menu.dart';
 import 'package:flowboard/core/designsystem/component/glass_card.dart';
 import 'package:flowboard/core/designsystem/icon/flowboard_icons.dart';
+import 'package:flowboard/core/designsystem/theme/app_colors.dart';
 import 'package:flowboard/core/designsystem/theme/app_spacing.dart';
 import 'package:flowboard/features/request/domain/entity/request.dart';
 import 'package:flowboard/features/request/domain/entity/request_type.dart';
+import 'package:flowboard/features/request/domain/valueobject/request_status.dart';
 import 'package:flowboard/features/request/presentation/ui/components/request_colors.dart';
 import 'package:flowboard/features/request/presentation/ui/components/request_common.dart';
 import 'package:flowboard/features/request/presentation/ui/components/request_formatters.dart';
 
 const EdgeInsets _cardPadding = EdgeInsets.all(AppSpacing.l);
 
-/// Card of one of the viewer's own requests: type, status, period and a short detail.
+/// Card of one of the viewer's own requests: type icon, type, period, a short detail and the status.
+///
+/// A request under review needs the employee, so it adds a row with "Responder" that opens the
+/// detail where the information is sent.
 class MyRequestCard extends StatelessWidget {
   /// Creates the card.
   const MyRequestCard({super.key, required this.request, required this.onTap});
@@ -19,41 +24,81 @@ class MyRequestCard extends StatelessWidget {
   final Request request;
   final VoidCallback onTap;
 
+  /// Icon of the request type, guessed from its name; the catalog is configured by HR.
+  static IconData _typeIcon(String typeName) {
+    final String name = typeName.toLowerCase();
+    if (name.contains('vacacion')) return FlowboardIcons.beach;
+    if (name.contains('reembolso') || name.contains('gasto') || name.contains('pago')) return FlowboardIcons.receipt;
+    if (name.contains('hora') || name.contains('permiso')) return FlowboardIcons.schedule;
+    if (name.contains('licencia') || name.contains('médic') || name.contains('medic')) return FlowboardIcons.eventBusy;
+    return FlowboardIcons.article;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurfaceVariant;
+    final ColorScheme scheme = theme.colorScheme;
+    final Color muted = scheme.onSurfaceVariant;
+    final bool needsAnswer = request.status == RequestStatus.underReview;
     return GlassCard(
       onTap: onTap,
       padding: _cardPadding,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.s,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.m,
         children: <Widget>[
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             spacing: AppSpacing.m,
             children: <Widget>[
+              RequestIconCircle(icon: _typeIcon(request.requestTypeName)),
               Expanded(
-                child: Text(
-                  request.requestTypeName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: <Widget>[
+                    Text(
+                      request.requestTypeName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      RequestFormatters.shortPeriod(request.period),
+                      style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                    ),
+                    Text(
+                      RequestFormatters.myRequestDetail(request),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    ),
+                  ],
                 ),
               ),
               RequestStatusChip(status: request.status),
             ],
           ),
-          Text(
-            RequestFormatters.shortPeriod(request.period),
-            style: theme.textTheme.bodyMedium?.copyWith(color: muted),
-          ),
-          Text(
-            RequestFormatters.myRequestDetail(request),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(color: muted),
-          ),
+          if (needsAnswer)
+            Container(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.xs, AppSpacing.xs),
+              decoration: BoxDecoration(color: RequestColors.underReview, borderRadius: BorderRadius.circular(12)),
+              child: Row(
+                spacing: AppSpacing.s,
+                children: <Widget>[
+                  const Icon(FlowboardIcons.rateReview, size: 18, color: AppColors.onPrimaryContainer),
+                  Expanded(
+                    child: Text(
+                      RequestFormatters.reviewNote(request),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(color: AppColors.onPrimaryContainer),
+                    ),
+                  ),
+                  TextButton(onPressed: onTap, child: const Text('Responder')),
+                ],
+              ),
+            ),
         ],
       ),
     );
