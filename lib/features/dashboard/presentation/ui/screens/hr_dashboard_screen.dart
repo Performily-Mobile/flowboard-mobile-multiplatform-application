@@ -16,6 +16,7 @@ import 'package:flowboard/features/dashboard/presentation/ui/components/area_att
 import 'package:flowboard/features/dashboard/presentation/ui/components/dashboard_accent.dart';
 import 'package:flowboard/features/dashboard/presentation/ui/components/dashboard_formatters.dart';
 import 'package:flowboard/features/dashboard/presentation/ui/components/dashboard_metric_card.dart';
+import 'package:flowboard/features/dashboard/presentation/ui/components/dashboard_section.dart';
 import 'package:flowboard/features/dashboard/presentation/ui/components/dashboard_skeleton.dart';
 import 'package:flowboard/features/dashboard/presentation/ui/components/request_to_attend_item.dart';
 import 'package:flowboard/features/dashboard/presentation/viewmodel/hr_dashboard_view_model.dart';
@@ -106,7 +107,7 @@ class _HrDashboardScreenState extends State<HrDashboardScreen> {
                                 spacing: AppSpacing.sectionGap,
                                 children: <Widget>[
                                   if (state.errorMessage != null)
-                                    _ErrorBanner(message: state.errorMessage!, onRetry: _viewModel.refresh),
+                                    DashboardErrorBanner(message: state.errorMessage!, onRetry: _viewModel.refresh),
                                   if ((dashboard?.pendingRequests ?? 0) > 0)
                                     _PendingBanner(
                                       count: dashboard!.pendingRequests!,
@@ -128,7 +129,7 @@ class _HrDashboardScreenState extends State<HrDashboardScreen> {
                                     onSeeAll: () => _switchTab(AppRoutes.requests),
                                     onRequestTap: (int requestId) => _push(AppRoutes.reviewRequest, arguments: requestId),
                                   ),
-                                  if (dashboard != null) _UpdatedCaption(loadedAt: dashboard.loadedAt, now: _now),
+                                  if (dashboard != null) DashboardUpdatedCaption(loadedAt: dashboard.loadedAt, now: _now),
                                 ],
                               ),
                             ],
@@ -140,24 +141,6 @@ class _HrDashboardScreenState extends State<HrDashboardScreen> {
           );
         },
       ),
-    );
-  }
-}
-
-/// Small note at the end of the dashboard telling how fresh the data is.
-class _UpdatedCaption extends StatelessWidget {
-  const _UpdatedCaption({required this.loadedAt, required this.now});
-
-  final DateTime loadedAt;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Text(
-      DashboardFormatters.updatedLabel(loadedAt, now),
-      textAlign: TextAlign.center,
-      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
     );
   }
 }
@@ -329,19 +312,19 @@ class _AttendanceSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<AreaAttendance>? attendance = dashboard?.todayAttendance;
 
-    return _SectionCard(
+    return DashboardSectionCard(
       title: 'Asistencia de hoy por área',
       action: 'Ver',
       onAction: onSeeAll,
       children: <Widget>[
         if (attendance == null)
-          const _SectionMessage('No se pudo cargar la asistencia de hoy.')
+          const DashboardSectionMessage('No se pudo cargar la asistencia de hoy.')
         else if (attendance.isEmpty)
-          const _SectionMessage('Todavía no hay áreas con colaboradores activos.')
+          const DashboardSectionMessage('Todavía no hay áreas con colaboradores activos.')
         else ...<Widget>[
           for (final AreaAttendance area in attendance) AreaAttendanceRow(attendance: area),
           if (attendance.every((AreaAttendance area) => area.percentage == 0))
-            const _SectionMessage('Nadie ha marcado entrada hoy todavía.'),
+            const DashboardSectionMessage('Nadie ha marcado entrada hoy todavía.'),
         ],
       ],
     );
@@ -361,108 +344,21 @@ class _RequestsSection extends StatelessWidget {
     final List<RequestToAttend>? requests = dashboard?.requestsToAttend;
     final Color divider = GlassTokens.of(context).border;
 
-    return _SectionCard(
+    return DashboardSectionCard(
       title: 'Solicitudes por atender',
       action: 'Ver todas',
       onAction: onSeeAll,
       children: <Widget>[
         if (requests == null)
-          const _SectionMessage('No se pudieron cargar las solicitudes.')
+          const DashboardSectionMessage('No se pudieron cargar las solicitudes.')
         else if (requests.isEmpty)
-          const _SectionMessage('No hay solicitudes por atender.')
+          const DashboardSectionMessage('No hay solicitudes por atender.')
         else
           for (int i = 0; i < requests.length; i++) ...<Widget>[
             if (i > 0) Divider(height: 1, thickness: 1, color: divider),
             RequestToAttendItem(request: requests[i], onTap: () => onRequestTap(requests[i].requestId)),
           ],
       ],
-    );
-  }
-}
-
-/// Card with a title, a text button on the right and free content below.
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({required this.title, required this.action, required this.onAction, required this.children});
-
-  final String title;
-  final String action;
-  final VoidCallback onAction;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-
-    return GlassCard(
-      padding: const EdgeInsets.only(
-        left: AppSpacing.l,
-        right: AppSpacing.l,
-        top: AppSpacing.s,
-        bottom: AppSpacing.m,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: Semantics(
-                  header: true,
-                  child: Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                ),
-              ),
-              TextButton(onPressed: onAction, child: Text(action)),
-            ],
-          ),
-          ...children,
-        ],
-      ),
-    );
-  }
-}
-
-/// Short muted message shown in place of a section that has no content.
-class _SectionMessage extends StatelessWidget {
-  const _SectionMessage(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.s),
-      child: Text(text, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-    );
-  }
-}
-
-/// Banner shown when nothing could be loaded, with a retry button.
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final ColorScheme scheme = Theme.of(context).colorScheme;
-    final TextTheme text = Theme.of(context).textTheme;
-
-    return GlassCard(
-      tint: scheme.errorContainer,
-      borderColor: scheme.errorContainer,
-      padding: const EdgeInsets.only(left: AppSpacing.l, right: AppSpacing.s, top: AppSpacing.s, bottom: AppSpacing.s),
-      child: Row(
-        children: <Widget>[
-          Expanded(child: Text(message, style: text.bodyMedium?.copyWith(color: scheme.onErrorContainer))),
-          TextButton(
-            onPressed: onRetry,
-            style: TextButton.styleFrom(foregroundColor: scheme.onErrorContainer),
-            child: const Text('Reintentar'),
-          ),
-        ],
-      ),
     );
   }
 }

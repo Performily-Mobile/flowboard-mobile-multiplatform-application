@@ -33,4 +33,11 @@ class FlowboardIcons {
   static const IconData gift = Icons.card_giftcard_outlined;
   static const IconData favorite = Icons.favorite_outline;
   static const IconData notifications = Icons.notifications_none_outlined;
+  static const IconData login = Icons.login;
+  static const IconData logout = Icons.logout;
+  static const IconData checkCircle = Icons.check_circle_outline;
+  static const IconData rateReview = Icons.rate_review_outlined;
+  static const IconData eventBusy = Icons.event_busy_outlined;
+  static const IconData receipt = Icons.receipt_long_outlined;
+  static const IconData beach = Icons.beach_access_outlined;
 }
