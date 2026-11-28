@@ -1,3 +1,4 @@
+import 'package:flowboard/core/domain/file_reference.dart';
 import 'package:flowboard/features/attendance/domain/entity/attendance_record.dart';
 import 'package:flowboard/features/attendance/presentation/state/attendance_filters.dart';
 
@@ -16,6 +17,8 @@ class JustifyAttendanceUiState {
     this.errorMessage,
     this.isSaving = false,
     this.resultMessage,
+    this.evidenceFile,
+    this.isUploading = false,
   });
 
   /// Day being justified; null until the screen starts the form.
@@ -28,11 +31,17 @@ class JustifyAttendanceUiState {
   final String? errorMessage;
   final bool isSaving;
 
+  /// File attached as evidence (certificate, permission); null when none.
+  final FileReference? evidenceFile;
+
+  /// True while the attached file is being stored.
+  final bool isUploading;
+
   /// When set, the justification was sent and the screen closes with this message.
   final String? resultMessage;
 
   /// True when the form can be sent.
-  bool get canSave => !isSaving && record != null && reason.trim().isNotEmpty;
+  bool get canSave => !isSaving && !isUploading && record != null && reason.trim().isNotEmpty;
 
   /// Copy with the given values replaced.
   JustifyAttendanceUiState copyWith({
@@ -45,6 +54,8 @@ class JustifyAttendanceUiState {
     Object? errorMessage = _keep,
     bool? isSaving,
     Object? resultMessage = _keep,
+    Object? evidenceFile = _keep,
+    bool? isUploading,
   }) {
     return JustifyAttendanceUiState(
       record: identical(record, _keep) ? this.record : record as AttendanceRecord?,
@@ -56,6 +67,8 @@ class JustifyAttendanceUiState {
       errorMessage: identical(errorMessage, _keep) ? this.errorMessage : errorMessage as String?,
       isSaving: isSaving ?? this.isSaving,
       resultMessage: identical(resultMessage, _keep) ? this.resultMessage : resultMessage as String?,
+      evidenceFile: identical(evidenceFile, _keep) ? this.evidenceFile : evidenceFile as FileReference?,
+      isUploading: isUploading ?? this.isUploading,
     );
   }
 }

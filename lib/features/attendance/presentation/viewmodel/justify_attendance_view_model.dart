@@ -1,6 +1,8 @@
+import 'package:flowboard/core/domain/file_reference.dart';
 import 'package:flowboard/core/viewmodel/view_model.dart';
 import 'package:flowboard/features/attendance/application/usecase/justify_attendance_use_case.dart';
 import 'package:flowboard/features/attendance/domain/entity/attendance_record.dart';
+import 'package:flowboard/features/attendance/domain/repository/justification_evidence_storage.dart';
 import 'package:flowboard/features/attendance/presentation/state/attendance_filters.dart';
 import 'package:flowboard/features/attendance/presentation/state/justify_attendance_ui_state.dart';
 import 'package:flowboard/features/attendance/presentation/viewmodel/attendance_error_messages.dart';
@@ -8,9 +10,11 @@ import 'package:flowboard/features/attendance/presentation/viewmodel/attendance_
 /// View model of the form to justify a late, absent or incomplete day.
 class JustifyAttendanceViewModel extends ViewModel<JustifyAttendanceUiState> {
   /// Creates the view model.
-  JustifyAttendanceViewModel({required this.justifyAttendance}) : super(const JustifyAttendanceUiState());
+  JustifyAttendanceViewModel({required this.justifyAttendance, required this.evidenceStorage})
+      : super(const JustifyAttendanceUiState());
 
   final JustifyAttendanceUseCase justifyAttendance;
+  final JustificationEvidenceStorage evidenceStorage;
 
   static const int _maxUrl = 300;
 
@@ -34,6 +38,36 @@ class JustifyAttendanceViewModel extends ViewModel<JustifyAttendanceUiState> {
   }
 
   /// Sends the justification.
+  /// Keeps the file the employee picked (PDF, JPG or PNG up to 5 MB) and shows it as attached.
+  Future<void> onEvidencePicked({
+    required String uri,
+    required String name,
+    required String contentType,
+    required int sizeInBytes,
+  }) async {
+    if (state.isUploading) return;
+    update((JustifyAttendanceUiState s) => s.copyWith(isUploading: true, evidenceError: null));
+    try {
+      final String address = await evidenceStorage.store(
+        sourceUri: uri,
+        fileName: name,
+        contentType: contentType,
+        sizeInBytes: sizeInBytes,
+      );
+      final FileReference file =
+          FileReference(fileName: name, contentType: contentType, sizeInBytes: sizeInBytes, storageUrl: address);
+      update((JustifyAttendanceUiState s) => s.copyWith(isUploading: false, evidenceFile: file));
+    } catch (error) {
+      update((JustifyAttendanceUiState s) => s.copyWith(
+            isUploading: false,
+            evidenceError: attendanceErrorMessage(error, 'No se pudo adjuntar el archivo.'),
+          ));
+    }
+  }
+
+  /// Removes the attached file.
+  void removeEvidence() => update((JustifyAttendanceUiState s) => s.copyWith(evidenceFile: null, evidenceError: null));
+
   Future<void> save() async {
     final JustifyAttendanceUiState current = state;
     final AttendanceRecord? record = current.record;
@@ -47,7 +81,7 @@ class JustifyAttendanceViewModel extends ViewModel<JustifyAttendanceUiState> {
       await justifyAttendance.execute(
         record,
         reason: '${_prefix(current.type)}${current.reason.trim()}',
-        evidenceUrl: current.evidenceUrl,
+        evidenceUrl: current.evidenceFile?.storageUrl ?? current.evidenceUrl,
       );
       update((JustifyAttendanceUiState s) => s.copyWith(isSaving: false, resultMessage: 'Justificación enviada.'));
     } catch (error) {

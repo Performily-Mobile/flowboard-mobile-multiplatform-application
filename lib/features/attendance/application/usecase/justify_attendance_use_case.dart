@@ -21,14 +21,17 @@ class JustifyAttendanceUseCase {
     if (cleanReason.isEmpty) throw ArgumentError('Ingresa el motivo de la justificación.');
     if (cleanReason.length > maxReason) throw ArgumentError('El motivo admite hasta $maxReason caracteres.');
     final String cleanUrl = evidenceUrl?.trim() ?? '';
-    if (cleanUrl.isNotEmpty && !_isWebLink(cleanUrl)) {
+    if (cleanUrl.isNotEmpty && !_isEvidenceAddress(cleanUrl)) {
       throw ArgumentError('Ingresa un enlace válido que empiece con http:// o https://.');
     }
     return repository.justify(recordId: recordId, reason: cleanReason, evidenceUrl: cleanUrl.isEmpty ? null : cleanUrl);
   }
 
-  bool _isWebLink(String value) {
+  /// A web link, or the address of a file attached from the phone (kept by the attachment storage).
+  bool _isEvidenceAddress(String value) {
     final Uri? uri = Uri.tryParse(value);
-    return uri != null && (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty;
+    if (uri == null) return false;
+    if (uri.scheme == 'file') return uri.path.isNotEmpty;
+    return (uri.scheme == 'http' || uri.scheme == 'https') && uri.host.isNotEmpty;
   }
 }

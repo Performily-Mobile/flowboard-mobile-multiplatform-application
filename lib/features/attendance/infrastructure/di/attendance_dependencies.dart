@@ -26,6 +26,9 @@ import 'package:flowboard/features/attendance/presentation/viewmodel/justify_att
 import 'package:flowboard/features/attendance/presentation/viewmodel/my_attendance_view_model.dart';
 import 'package:flowboard/features/workspace/application/usecase/get_areas_use_case.dart';
 import 'package:flowboard/features/workspace/application/usecase/get_employees_use_case.dart';
+import 'package:flowboard/features/attendance/domain/repository/justification_evidence_storage.dart';
+import 'package:flowboard/features/attendance/infrastructure/acl/request_justification_evidence_storage.dart';
+import 'package:flowboard/features/request/application/usecase/store_attachment_use_case.dart';
 
 /// Registers the dependencies of the Attendance bounded context and its routes.
 ///
@@ -49,6 +52,10 @@ void setupAttendanceDependencies() {
           repository: getIt<AttendanceRepository>(),
           currentEmployeeProvider: getIt<CurrentEmployeeProvider>(),
         ))
+    // The storage of the Request context is resolved when the first file is attached, after every
+    // context is registered.
+    ..registerLazySingleton<JustificationEvidenceStorage>(
+        () => RequestJustificationEvidenceStorage(storeAttachment: getIt<StoreAttachmentUseCase>()))
     ..registerLazySingleton<JustifyAttendanceUseCase>(
         () => JustifyAttendanceUseCase(repository: getIt<AttendanceRepository>()))
     ..registerLazySingleton<GetAttendanceRecordsUseCase>(() => GetAttendanceRecordsUseCase(
@@ -76,7 +83,10 @@ void setupAttendanceDependencies() {
           registerPunch: getIt<RegisterPunchUseCase>(),
         ))
     ..registerFactory<JustifyAttendanceViewModel>(
-        () => JustifyAttendanceViewModel(justifyAttendance: getIt<JustifyAttendanceUseCase>()))
+        () => JustifyAttendanceViewModel(
+              justifyAttendance: getIt<JustifyAttendanceUseCase>(),
+              evidenceStorage: getIt<JustificationEvidenceStorage>(),
+            ))
     ..registerFactory<AttendanceRecordsViewModel>(
         () => AttendanceRecordsViewModel(getAttendanceRecords: getIt<GetAttendanceRecordsUseCase>()))
     ..registerFactory<AttendanceAreaViewModel>(() => AttendanceAreaViewModel(

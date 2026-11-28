@@ -14,9 +14,12 @@ import 'package:flowboard/features/attendance/presentation/ui/components/attenda
 import 'package:flowboard/features/attendance/presentation/ui/components/attendance_fields.dart';
 import 'package:flowboard/features/attendance/presentation/ui/components/attendance_formatters.dart';
 import 'package:flowboard/features/attendance/presentation/viewmodel/justify_attendance_view_model.dart';
+import 'package:flowboard/features/request/presentation/state/picked_attachment.dart';
+import 'package:flowboard/features/request/presentation/ui/components/request_attachments.dart';
 
-/// Form to justify a late, absent or incomplete day: kind, reason and an optional link to the
-/// evidence. It closes with the message for the previous screen.
+/// Form to justify a late, absent or incomplete day: kind (chips), reason and an optional file with
+/// the evidence (PDF, JPG or PNG), as in the native app. It closes with the message for the
+/// previous screen.
 class JustifyAttendanceScreen extends StatefulWidget {
   /// Creates the screen for [record].
   const JustifyAttendanceScreen({super.key, required this.record});
@@ -88,13 +91,7 @@ class _JustifyAttendanceScreenState extends State<JustifyAttendanceScreen> {
                     spacing: AppSpacing.l,
                     children: <Widget>[
                       _DayCard(record: widget.record),
-                      AttendanceSelectField<JustificationType>(
-                        label: 'Tipo de justificación',
-                        options: JustificationType.values,
-                        selected: state.type,
-                        optionLabel: (JustificationType type) => type.label,
-                        onSelect: _viewModel.onTypeChange,
-                      ),
+                      _TypeChips(selected: state.type, onSelect: _viewModel.onTypeChange),
                       AttendanceTextField(
                         label: 'Motivo',
                         value: state.reason,
@@ -103,13 +100,15 @@ class _JustifyAttendanceScreenState extends State<JustifyAttendanceScreen> {
                         helperText: 'Cuéntanos qué pasó ese día.',
                         minLines: 4,
                       ),
-                      AttendanceTextField(
-                        label: 'Enlace del sustento (opcional)',
-                        value: state.evidenceUrl,
-                        onValueChange: _viewModel.onEvidenceUrlChange,
-                        error: state.evidenceError,
-                        helperText: 'Por ejemplo, el enlace al certificado médico en Drive.',
-                        keyboardType: TextInputType.url,
+                      _EvidenceSection(
+                        state: state,
+                        onPicked: (PickedAttachment file) => _viewModel.onEvidencePicked(
+                          uri: file.uri,
+                          name: file.name,
+                          contentType: file.contentType,
+                          sizeInBytes: file.sizeInBytes,
+                        ),
+                        onRemove: _viewModel.removeEvidence,
                       ),
                       if (errorMessage != null)
                         AttendanceBanner(
@@ -119,7 +118,7 @@ class _JustifyAttendanceScreenState extends State<JustifyAttendanceScreen> {
                           contentColor: AttendanceColors.onErrorBanner,
                         ),
                       AttendanceBanner(
-                        message: 'Tu justificación queda registrada en el día. RR. HH. puede revisarla en '
+                        message: 'Tu justificación queda registrada en el día y RR. HH. puede revisarla en '
                             'cualquier momento. Máximo ${JustifyAttendanceUseCase.maxReason} caracteres.',
                         icon: FlowboardIcons.info,
                       ),
@@ -169,6 +168,75 @@ class _DayCard extends StatelessWidget {
           AttendanceStatusChip(status: record.status),
         ],
       ),
+    );
+  }
+}
+
+/// "¿Qué pasó ese día?": the kind of justification as single-choice chips, visible at once instead
+/// of hidden in a dropdown.
+class _TypeChips extends StatelessWidget {
+  const _TypeChips({required this.selected, required this.onSelect});
+
+  final JustificationType selected;
+  final ValueChanged<JustificationType> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.s,
+      children: <Widget>[
+        Semantics(
+          header: true,
+          child: Text('¿Qué pasó ese día?', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+        ),
+        Wrap(
+          spacing: AppSpacing.s,
+          runSpacing: AppSpacing.s,
+          children: <Widget>[
+            for (final JustificationType type in JustificationType.values)
+              ChoiceChip(
+                label: Text(type.label),
+                selected: type == selected,
+                onSelected: (bool _) => onSelect(type),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// Optional evidence: the picker zone, or the attached file with a button to remove it.
+class _EvidenceSection extends StatelessWidget {
+  const _EvidenceSection({required this.state, required this.onPicked, required this.onRemove});
+
+  final JustifyAttendanceUiState state;
+  final ValueChanged<PickedAttachment> onPicked;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSpacing.s,
+      children: <Widget>[
+        Semantics(
+          header: true,
+          child: Text('Sustento', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
+        ),
+        if (state.evidenceFile != null)
+          AttachmentRow(file: state.evidenceFile!, onRemove: state.isSaving ? null : onRemove)
+        else
+          AttachmentZone(
+            isRequired: false,
+            isUploading: state.isUploading,
+            onPicked: onPicked,
+            error: state.evidenceError,
+          ),
+      ],
     );
   }
 }
