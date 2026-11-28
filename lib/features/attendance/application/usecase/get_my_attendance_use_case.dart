@@ -2,6 +2,7 @@ import 'package:flowboard/features/attendance/domain/entity/attendance_record.da
 import 'package:flowboard/features/attendance/domain/entity/my_attendance.dart';
 import 'package:flowboard/features/attendance/domain/repository/attendance_repository.dart';
 import 'package:flowboard/features/attendance/domain/valueobject/attendance_period.dart';
+import 'package:flowboard/core/time/business_clock.dart';
 
 /// Gets the attendance of the signed-in employee in a period, with the record of today.
 class GetMyAttendanceUseCase {
@@ -12,7 +13,7 @@ class GetMyAttendanceUseCase {
 
   /// Attendance in [period].
   Future<MyAttendance> execute(AttendancePeriod period) async {
-    final DateTime now = DateTime.now();
+    final DateTime now = BusinessClock.now();
     final List<AttendanceRecord> records = (await repository.getMyRecords(period)).toList()
       ..sort(AttendanceRecord.newestFirst);
     final List<AttendanceRecord> todayRecords = _includesToday(period, now)

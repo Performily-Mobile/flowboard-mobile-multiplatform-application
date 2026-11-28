@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flowboard/core/designsystem/component/collapsing_header_layout.dart';
 import 'package:flowboard/core/designsystem/component/skeleton.dart';
-import 'package:flowboard/core/designsystem/icon/flowboard_icons.dart';
 import 'package:flowboard/core/designsystem/theme/app_spacing.dart';
 import 'package:flowboard/core/di/injection.dart';
 import 'package:flowboard/features/attendance/domain/entity/attendance_record.dart';
@@ -14,6 +13,7 @@ import 'package:flowboard/features/attendance/presentation/ui/components/attenda
 import 'package:flowboard/features/attendance/presentation/ui/components/attendance_fields.dart';
 import 'package:flowboard/features/attendance/presentation/ui/navigation/attendance_navigation.dart';
 import 'package:flowboard/features/attendance/presentation/viewmodel/my_attendance_view_model.dart';
+import 'package:flowboard/core/time/business_clock.dart';
 
 /// Attendance of the signed-in employee: today's punch, the totals and the records of a period.
 ///
@@ -114,7 +114,7 @@ class _MyAttendanceViewState extends State<MyAttendanceView> {
       );
     }
     final List<AttendanceRecord> records = state.records;
-    final bool canJustify = records.any((AttendanceRecord record) => record.canBeJustified);
+    final int toJustify = records.where((AttendanceRecord record) => record.canBeJustified).length;
     return RefreshIndicator(
       onRefresh: _viewModel.load,
       edgeOffset: headerHeight,
@@ -122,24 +122,29 @@ class _MyAttendanceViewState extends State<MyAttendanceView> {
         padding: padding,
         children: <Widget>[
           AttendanceTodayCard(
-            today: DateTime.now(),
+            today: BusinessClock.now(),
             record: state.today,
             nextPunch: state.nextPunch,
             isPunching: state.isPunching,
             onPunch: _viewModel.punch,
           ),
           const SizedBox(height: AppSpacing.l),
-          AttendanceMetricGrid.totals(state.totals),
-          const SizedBox(height: AppSpacing.l),
-          const AttendanceSectionHeader(text: 'Registros del periodo'),
+          AttendanceSummaryCard(totals: state.totals),
+          const SizedBox(height: AppSpacing.sectionGap),
+          AttendanceSectionHeader(
+            text: 'Registros del periodo',
+            action: records.isEmpty
+                ? null
+                : Text(
+                    toJustify == 0 ? '${records.length} días' : '$toJustify por justificar',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: toJustify == 0
+                              ? Theme.of(context).colorScheme.onSurfaceVariant
+                              : Theme.of(context).colorScheme.error,
+                        ),
+                  ),
+          ),
           const SizedBox(height: AppSpacing.m),
-          if (canJustify) ...<Widget>[
-            const AttendanceBanner(
-              message: 'Toca un día con tardanza, falta o marcación incompleta para justificarlo.',
-              icon: FlowboardIcons.info,
-            ),
-            const SizedBox(height: AppSpacing.m),
-          ],
           if (records.isEmpty)
             AttendanceMessageState(
               title: state.statusFilter == AttendanceStatusFilter.all
@@ -150,15 +155,7 @@ class _MyAttendanceViewState extends State<MyAttendanceView> {
                   : 'Prueba con otro filtro.',
             )
           else
-            for (final AttendanceRecord record in records)
-              Padding(
-                key: ValueKey<String>('${record.id}-${record.workDate}'),
-                padding: const EdgeInsets.only(bottom: AppSpacing.itemGap),
-                child: AttendanceRecordCard(
-                  record: record,
-                  onTap: record.canBeJustified ? () => _openJustify(record) : null,
-                ),
-              ),
+            AttendanceDayList(records: records, onJustify: _openJustify),
         ],
       ),
     );

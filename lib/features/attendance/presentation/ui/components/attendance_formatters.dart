@@ -30,6 +30,9 @@ class AttendanceFormatters {
   /// Short day, for example "lun 03/11".
   static String day(DateTime date) => '${_weekdays[date.weekday - 1].substring(0, 3)} ${shortDate(date)}';
 
+  /// Weekday in three capital letters, for example "LUN".
+  static String weekdayShort(DateTime date) => _weekdays[date.weekday - 1].substring(0, 3).toUpperCase();
+
   /// Long day, for example "Lunes 03/11/2026".
   static String longDay(DateTime date) {
     final String weekday = _weekdays[date.weekday - 1];

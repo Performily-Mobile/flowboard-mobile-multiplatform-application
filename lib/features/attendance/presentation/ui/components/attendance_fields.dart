@@ -6,6 +6,7 @@ import 'package:flowboard/core/designsystem/theme/app_spacing.dart';
 import 'package:flowboard/features/attendance/domain/valueobject/attendance_period.dart';
 import 'package:flowboard/features/attendance/presentation/state/attendance_filters.dart';
 import 'package:flowboard/features/attendance/presentation/ui/components/attendance_formatters.dart';
+import 'package:flowboard/core/time/business_clock.dart';
 
 /// Text field whose value is kept by the view model.
 class AttendanceTextField extends StatefulWidget {
@@ -171,7 +172,7 @@ class AttendancePeriodChip extends StatelessWidget {
   final ValueChanged<AttendancePeriod> onSelect;
 
   Future<void> _pick(BuildContext context) async {
-    final DateTime now = DateTime.now();
+    final DateTime now = BusinessClock.now();
     final DateTime today = DateTime(now.year, now.month, now.day);
     final DateTimeRange? picked = await showDateRangePicker(
       context: context,

@@ -1,3 +1,5 @@
+import 'package:flowboard/core/time/business_clock.dart';
+
 /// Range of days queried, both ends included.
 class AttendancePeriod {
   /// Creates the period; throws [ArgumentError] when [from] is after [to].
@@ -11,7 +13,7 @@ class AttendancePeriod {
 
   /// From the first day of the month of [today] until [today].
   factory AttendancePeriod.currentMonth([DateTime? today]) {
-    final DateTime now = today ?? DateTime.now();
+    final DateTime now = today ?? BusinessClock.now();
     return AttendancePeriod(from: DateTime(now.year, now.month), to: now);
   }
 
