@@ -5,6 +5,7 @@ import 'package:flowboard/core/designsystem/component/glass_card.dart';
 import 'package:flowboard/core/designsystem/icon/flowboard_icons.dart';
 import 'package:flowboard/core/designsystem/theme/app_spacing.dart';
 import 'package:flowboard/core/di/injection.dart';
+import 'package:flowboard/features/iam/presentation/ui/components/account_quick_settings.dart';
 import 'package:flowboard/features/workspace/domain/entity/employee.dart';
 import 'package:flowboard/features/workspace/domain/valueobject/identity_document.dart';
 import 'package:flowboard/features/workspace/presentation/state/my_profile_ui_state.dart';
@@ -16,7 +17,8 @@ import 'package:flowboard/features/workspace/presentation/ui/components/workspac
 import 'package:flowboard/features/workspace/presentation/ui/navigation/workspace_navigation.dart';
 import 'package:flowboard/features/workspace/presentation/viewmodel/my_profile_view_model.dart';
 
-/// Profile of the signed-in employee with shortcuts to the record and the organization chart.
+/// Profile of the signed-in employee with shortcuts to the record and the organization chart, and
+/// the "Mi cuenta" section (payslip protection, account and sign out) that HR finds in "Más".
 class MyProfileScreen extends StatefulWidget {
   /// Creates the screen.
   const MyProfileScreen({super.key});
@@ -114,6 +116,8 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               DetailRow(label: 'Correo electrónico', value: employee.email.value),
             ],
           ),
+          const SizedBox(height: AppSpacing.m),
+          const AccountQuickSettings(),
         ],
       ),
     );
