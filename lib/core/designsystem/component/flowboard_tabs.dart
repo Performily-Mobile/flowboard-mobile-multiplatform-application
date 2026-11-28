@@ -3,8 +3,8 @@ import 'package:flowboard/core/designsystem/theme/app_glass.dart';
 
 /// Pill-shaped glass tab selector used for every set of tabs and single-choice switch.
 ///
-/// Up to three short options share the width equally; with more options or longer labels the
-/// row scrolls horizontally so no label gets cut. The selected option is a raised pill of
+/// Up to three options always share the width equally, so every screen draws the same full-width
+/// bar (a long label is shortened with an ellipsis); with more options the row scrolls horizontally. The selected option is a raised pill of
 /// stronger glass.
 class FlowboardTabs<T> extends StatelessWidget {
   /// Creates the selector with its [options], the [selected] one, the [onSelect] callback and
@@ -25,14 +25,12 @@ class FlowboardTabs<T> extends StatelessWidget {
   final bool enabled;
 
   static const int _maxEqualWidthOptions = 3;
-  static const int _maxEqualWidthLabel = 12;
 
   @override
   Widget build(BuildContext context) {
     final GlassTokens tokens = GlassTokens.of(context);
     final List<String> labels = options.map(labelOf).toList();
-    final bool fillWidth = options.length <= _maxEqualWidthOptions &&
-        labels.every((String label) => label.length <= _maxEqualWidthLabel);
+    final bool fillWidth = options.length <= _maxEqualWidthOptions;
 
     final Row row = Row(
       mainAxisSize: fillWidth ? MainAxisSize.max : MainAxisSize.min,

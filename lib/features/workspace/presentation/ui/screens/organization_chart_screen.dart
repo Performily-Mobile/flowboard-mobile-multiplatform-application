@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flowboard/core/designsystem/component/skeleton.dart';
+import 'package:flowboard/core/designsystem/component/flowboard_menu_chip.dart';
 import 'package:flowboard/core/designsystem/component/flowboard_tabs.dart';
 import 'package:flowboard/core/designsystem/component/flowboard_top_bar.dart';
 import 'package:flowboard/core/designsystem/theme/app_spacing.dart';
@@ -8,7 +9,6 @@ import 'package:flowboard/features/workspace/domain/entity/area.dart';
 import 'package:flowboard/features/workspace/domain/valueobject/organization_chart.dart';
 import 'package:flowboard/features/workspace/domain/valueobject/organization_chart_node.dart';
 import 'package:flowboard/features/workspace/presentation/state/organization_chart_ui_state.dart';
-import 'package:flowboard/features/workspace/presentation/ui/components/area_dropdown.dart';
 import 'package:flowboard/features/workspace/presentation/ui/components/detail_row.dart';
 import 'package:flowboard/features/workspace/presentation/ui/components/organization_chart_node_item.dart';
 import 'package:flowboard/features/workspace/presentation/viewmodel/organization_chart_view_model.dart';
@@ -79,10 +79,15 @@ class _OrganizationChartScreenState extends State<OrganizationChartScreen> {
                             mode == OrganizationChartMode.wholeOrganization ? 'Toda la organización' : 'Por área',
                       ),
                       if (state.mode == OrganizationChartMode.byArea)
-                        AreaDropdown(
-                          areas: state.areas,
-                          selectedAreaId: state.selectedAreaId,
-                          onSelect: (Area area) => _viewModel.onAreaSelected(area.id),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: FlowboardMenuChip<Area>(
+                            name: 'Área',
+                            options: state.areas,
+                            selected: _selectedArea(state),
+                            optionLabel: (Area area) => area.name,
+                            onSelect: (Area area) => _viewModel.onAreaSelected(area.id),
+                          ),
                         ),
                       ..._chartContent(context, state),
                     ],
@@ -94,6 +99,13 @@ class _OrganizationChartScreenState extends State<OrganizationChartScreen> {
         },
       ),
     );
+  }
+
+  Area? _selectedArea(OrganizationChartUiState state) {
+    for (final Area area in state.areas) {
+      if (area.id == state.selectedAreaId) return area;
+    }
+    return null;
   }
 
   List<Widget> _chartContent(BuildContext context, OrganizationChartUiState state) {
