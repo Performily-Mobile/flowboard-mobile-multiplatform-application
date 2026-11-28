@@ -81,7 +81,13 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-/// Form with the e-mail, the password and the sign-in button.
+/// Centered sign-in, minimal: the logo in a soft circle, the title, the two filled pill fields, the
+/// "Ingresar" button and the language and legal links at the bottom.
+///
+/// Heuristics applied: one primary action with the strongest weight on the screen, visible labels
+/// in the fields (not placeholders), 52 dp touch targets, errors next to the form, a quiet secondary
+/// link for the password, nothing disabled that cannot be used, and a 420 dp column so it stays
+/// balanced on tablets. The content is centered and scrolls when the keyboard opens.
 class _LoginForm extends StatelessWidget {
   const _LoginForm({
     required this.state,
@@ -97,110 +103,237 @@ class _LoginForm extends StatelessWidget {
   final VoidCallback onLanguage;
   final VoidCallback onLegal;
 
+  static const double _maxWidth = 420;
+  static const double _controlHeight = 56;
+
+  /// Filled pill fields without outline, like the guide; the border only appears on focus or error.
+  static ThemeData _fieldTheme(ThemeData theme) {
+    final ColorScheme scheme = theme.colorScheme;
+    final Color fill = theme.brightness == Brightness.dark ? scheme.surfaceContainerHigh : Colors.white;
+    const BorderRadius radius = BorderRadius.all(Radius.circular(_controlHeight / 2));
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: width == 0 ? BorderSide.none : BorderSide(color: color, width: width),
+        );
+    return theme.copyWith(
+      inputDecorationTheme: theme.inputDecorationTheme.copyWith(
+        filled: true,
+        fillColor: fill,
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl, vertical: 18),
+        border: border(Colors.transparent, 0),
+        enabledBorder: border(Colors.transparent, 0),
+        disabledBorder: border(Colors.transparent, 0),
+        focusedBorder: border(scheme.primary, 1.5),
+        errorBorder: border(scheme.error, 1),
+        focusedErrorBorder: border(scheme.error, 1.5),
+        prefixIconColor: scheme.onSurfaceVariant,
+        suffixIconColor: scheme.onSurfaceVariant,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final Color muted = theme.colorScheme.onSurfaceVariant;
+    final ColorScheme scheme = theme.colorScheme;
+    final Color muted = scheme.onSurfaceVariant;
     final String? errorMessage = state.errorMessage;
     return SafeArea(
-      child: Column(
-        children: <Widget>[
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screenHorizontal,
-                AppSpacing.xxl,
-                AppSpacing.screenHorizontal,
-                AppSpacing.xl,
-              ),
-              child: AutofillGroup(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: AppSpacing.l,
-                  children: <Widget>[
-                    Row(
-                      spacing: AppSpacing.s,
-                      children: <Widget>[
-                        const FlowboardLogo(),
-                        Text(
-                          'Flowboard',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w700,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenHorizontal),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: _maxWidth),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      const SizedBox(height: AppSpacing.xxl),
+                      const _BrandMark(),
+                      const SizedBox(height: AppSpacing.xl),
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          'Iniciar sesión',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.s),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                        child: Text(
+                          'Ingresa con el correo y la contraseña que te envió Recursos Humanos.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xxl),
+                      if (errorMessage != null) ...<Widget>[
+                        IamBanner(text: errorMessage),
+                        const SizedBox(height: AppSpacing.l),
+                      ],
+                      Theme(
+                        data: _fieldTheme(theme),
+                        child: AutofillGroup(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: AppSpacing.m,
+                            children: <Widget>[
+                              IamTextField(
+                                label: 'Correo corporativo',
+                                value: state.username,
+                                onValueChange: viewModel.onUsernameChange,
+                                icon: FlowboardIcons.person,
+                                keyboardType: TextInputType.emailAddress,
+                                autofillHints: const <String>[AutofillHints.username, AutofillHints.email],
+                                textInputAction: TextInputAction.next,
+                                enabled: !state.isSubmitting,
+                              ),
+                              IamPasswordField(
+                                label: 'Contraseña',
+                                value: state.password,
+                                onValueChange: viewModel.onPasswordChange,
+                                isVisible: state.isPasswordVisible,
+                                onToggleVisibility: viewModel.togglePasswordVisibility,
+                                autofillHints: const <String>[AutofillHints.password],
+                                textInputAction: TextInputAction.done,
+                                onSubmitted: (_) => onSubmit(),
+                                enabled: !state.isSubmitting,
+                              ),
+                            ],
                           ),
                         ),
-                      ],
-                    ),
-                    Semantics(
-                      header: true,
-                      child: Text('Iniciar sesión', style: theme.textTheme.headlineLarge),
-                    ),
-                    Text(
-                      'Ingresa con las credenciales que Recursos Humanos te envió por correo.',
-                      style: theme.textTheme.bodyLarge?.copyWith(color: muted),
-                    ),
-                    if (errorMessage != null) IamBanner(text: errorMessage),
-                    IamTextField(
-                      label: 'Correo corporativo',
-                      value: state.username,
-                      onValueChange: viewModel.onUsernameChange,
-                      icon: FlowboardIcons.person,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const <String>[AutofillHints.username, AutofillHints.email],
-                      textInputAction: TextInputAction.next,
-                      enabled: !state.isSubmitting,
-                    ),
-                    IamPasswordField(
-                      label: 'Contraseña',
-                      value: state.password,
-                      onValueChange: viewModel.onPasswordChange,
-                      isVisible: state.isPasswordVisible,
-                      onToggleVisibility: viewModel.togglePasswordVisibility,
-                      autofillHints: const <String>[AutofillHints.password],
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => onSubmit(),
-                      enabled: !state.isSubmitting,
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(onPressed: viewModel.showRecovery, child: const Text('Olvidé mi contraseña')),
-                    ),
-                    FilledButton(
-                      onPressed: state.canSubmit ? onSubmit : null,
-                      child: Text(state.isSubmitting ? 'Ingresando…' : 'Ingresar'),
-                    ),
-                    Row(
-                      spacing: AppSpacing.m,
-                      children: <Widget>[
-                        const Expanded(child: Divider()),
-                        Text('o', style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
-                        const Expanded(child: Divider()),
-                      ],
-                    ),
-                    Tooltip(
-                      message: 'Disponible cuando se integre la autenticación biométrica',
-                      child: OutlinedButton.icon(
-                        onPressed: null,
-                        icon: const Icon(Icons.fingerprint),
-                        label: const Text('Ingresar con huella digital'),
                       ),
-                    ),
-                  ],
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: state.isSubmitting ? null : viewModel.showRecovery,
+                          style: TextButton.styleFrom(foregroundColor: muted),
+                          child: const Text('¿Olvidaste tu contraseña?'),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.m),
+                      _PrimaryPillButton(
+                        height: _controlHeight,
+                        enabled: state.canSubmit,
+                        isLoading: state.isSubmitting,
+                        onPressed: onSubmit,
+                      ),
+                      const SizedBox(height: AppSpacing.xxl + AppSpacing.l),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          TextButton(
+                            onPressed: onLanguage,
+                            style: TextButton.styleFrom(foregroundColor: muted),
+                            child: const Text('Español'),
+                          ),
+                          Text('·', style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+                          TextButton(onPressed: onLegal, child: const Text('Términos y privacidad')),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.l),
+                    ],
+                  ),
                 ),
               ),
             ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Logo of the app inside a soft tinted circle, as in the guide; the logo keeps its own drawing.
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: 'Flowboard',
+      image: true,
+      child: Center(
+        child: Container(
+          width: 96,
+          height: 96,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: scheme.brightness == Brightness.dark
+                ? scheme.primaryContainer.withValues(alpha: 0.35)
+                : AppColors.primaryContainer,
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.l, vertical: AppSpacing.s),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                TextButton(onPressed: onLanguage, child: const Text('ES / EN')),
-                TextButton(onPressed: onLegal, child: const Text('Términos y privacidad')),
-              ],
-            ),
-          ),
-        ],
+          child: const FlowboardLogo(size: 48),
+        ),
+      ),
+    );
+  }
+}
+
+/// Main pill button with a soft shadow of the primary color while it can be pressed; it shows a
+/// spinner and "Ingresando…" while the sign-in runs.
+class _PrimaryPillButton extends StatelessWidget {
+  const _PrimaryPillButton({
+    required this.height,
+    required this.enabled,
+    required this.isLoading,
+    required this.onPressed,
+  });
+
+  final double height;
+  final bool enabled;
+  final bool isLoading;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    final bool active = enabled || isLoading;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(height / 2),
+        boxShadow: active
+            ? <BoxShadow>[
+                BoxShadow(
+                  color: scheme.primary.withValues(alpha: 0.28),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ]
+            : const <BoxShadow>[],
+      ),
+      child: FilledButton(
+        onPressed: enabled ? onPressed : null,
+        style: FilledButton.styleFrom(
+          minimumSize: Size.fromHeight(height),
+          shape: const StadiumBorder(),
+          disabledBackgroundColor: isLoading ? scheme.primary : null,
+          disabledForegroundColor: isLoading ? scheme.onPrimary : null,
+          textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+        ),
+        child: isLoading
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: AppSpacing.s,
+                children: <Widget>[
+                  SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary),
+                  ),
+                  const Text('Ingresando…'),
+                ],
+              )
+            : const Text('Ingresar'),
       ),
     );
   }
