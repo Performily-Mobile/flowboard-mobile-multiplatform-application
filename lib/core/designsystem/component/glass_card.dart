@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flowboard/core/designsystem/appearance/appearance_scope.dart';
 import 'package:flowboard/core/designsystem/theme/app_glass.dart';
 import 'package:flowboard/core/designsystem/theme/app_shapes.dart';
 
@@ -7,6 +8,12 @@ import 'package:flowboard/core/designsystem/theme/app_shapes.dart';
 /// It replaces the tonal surfaces of the Android app with the same radius, padding and content:
 /// an opaque clean surface with a hairline edge and no shadow, so the content layer stays flat
 /// under the glass navigation. With [blur] it becomes floating glass instead.
+///
+/// When the user turns on "Tarjetas de vidrio" in "Apariencia", plain cards (no [tint], no
+/// [blur]) become frosted glass: a translucent white with a light rim and a soft shadow. Cards
+/// only lie over the background, which is already soft, so a translucent fill gives the frosted
+/// look without a blur per card, which would slow long lists. The fill stays dense enough for the
+/// text to keep its contrast, and the cards turn solid again when the phone asks for more contrast.
 class GlassCard extends StatelessWidget {
   /// Creates the card.
   ///
@@ -41,6 +48,11 @@ class GlassCard extends StatelessWidget {
     final GlassTokens tokens = GlassTokens.of(context);
     final BorderRadius borderRadius = BorderRadius.circular(radius);
     final bool glass = blur && tokens.blurSigma > 0;
+    final bool frosted = !glass &&
+        tint == null &&
+        tokens.blurSigma > 0 &&
+        (AppearanceScope.maybeOf(context)?.glassCards ?? false);
+    if (frosted) return _buildFrosted(context, borderRadius);
     final Color base = tint ?? (glass ? tokens.glass : tokens.surface);
 
     Widget content = Material(
@@ -76,6 +88,46 @@ class GlassCard extends StatelessWidget {
           )
         : clipped;
 
+    if (semanticLabel == null) return card;
+    return Semantics(label: semanticLabel, button: onTap != null, child: card);
+  }
+}
+
+extension on GlassCard {
+  /// Frosted glass version of a plain card.
+  Widget _buildFrosted(BuildContext context, BorderRadius borderRadius) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final Widget card = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: isDark
+              ? const <Color>[Color(0xB3222934), Color(0x8C1B2028)]
+              : const <Color>[Color(0xC7FFFFFF), Color(0x8FFFFFFF)],
+        ),
+        border: Border.all(color: borderColor ?? (isDark ? const Color(0x24FFFFFF) : const Color(0xD9FFFFFF))),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: isDark ? const Color(0x40000000) : const Color(0x141C3A5E),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: borderRadius,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: borderRadius,
+            child: Padding(padding: padding, child: child),
+          ),
+        ),
+      ),
+    );
     if (semanticLabel == null) return card;
     return Semantics(label: semanticLabel, button: onTap != null, child: card);
   }
