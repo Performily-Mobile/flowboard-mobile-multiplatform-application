@@ -9,6 +9,7 @@ import 'package:flowboard/features/benefits/infrastructure/di/benefits_dependenc
 import 'package:flowboard/features/dashboard/infrastructure/di/dashboard_dependencies.dart';
 import 'package:flowboard/features/iam/application/session/session_manager.dart';
 import 'package:flowboard/features/iam/infrastructure/di/iam_dependencies.dart';
+import 'package:flowboard/features/notifications/infrastructure/di/notifications_dependencies.dart';
 import 'package:flowboard/features/payroll/infrastructure/di/payroll_dependencies.dart';
 import 'package:flowboard/features/request/infrastructure/di/request_dependencies.dart';
 import 'package:flowboard/features/wellbeing/infrastructure/di/wellbeing_dependencies.dart';
@@ -41,5 +42,6 @@ void setupDependencies() {
   setupBenefitsDependencies();
   setupPayrollDependencies();
   setupWellbeingDependencies();
+  setupNotificationsDependencies();
   setupDashboardDependencies();
 }
