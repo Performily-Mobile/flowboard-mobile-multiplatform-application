@@ -8,6 +8,8 @@ import 'package:flowboard/core/designsystem/theme/app_spacing.dart';
 import 'package:flowboard/core/di/injection.dart';
 import 'package:flowboard/core/navigation/app_routes.dart';
 import 'package:flowboard/core/navigation/tab_switcher.dart';
+import 'package:flowboard/core/session/current_employee_provider.dart';
+import 'package:flowboard/core/session/user_role.dart';
 import 'package:flowboard/core/time/business_clock.dart';
 import 'package:flowboard/features/notifications/domain/entity/app_notification.dart';
 import 'package:flowboard/features/notifications/domain/valueobject/notification_target.dart';
@@ -16,8 +18,12 @@ import 'package:flowboard/features/notifications/presentation/ui/components/noti
 import 'package:flowboard/features/notifications/presentation/ui/components/notification_item.dart';
 import 'package:flowboard/features/notifications/presentation/viewmodel/notifications_view_model.dart';
 
-/// Inbox of the employee: changes of their requests, approvals waiting for them, payslips and
-/// benefits, grouped by day, with the "Todas / No leídas" filter and "Marcar leídas".
+/// Inbox of the signed-in user, grouped by day, with the "Todas / No leídas" filter and "Marcar
+/// leídas".
+///
+/// An employee sees the changes of their requests, approvals waiting for them, payslips and
+/// benefits. HR sees a feed about requests: the ones waiting in its inbox, each opening its review
+/// screen, and the changes of its own requests.
 class NotificationsScreen extends StatefulWidget {
   /// Creates the screen.
   const NotificationsScreen({super.key});
@@ -42,13 +48,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   /// Opens the screen of [notification]. Payslips go through the Boletas tab so the payslip
-  /// protection still applies; pending approvals go to the Solicitudes tab.
+  /// protection still applies; pending approvals go to the Solicitudes tab; a request of the HR
+  /// inbox opens its review screen and the inbox is reloaded when coming back, since it may have
+  /// been resolved.
   void _open(AppNotification notification) {
     _viewModel.onOpened(notification);
     final NavigatorState navigator = Navigator.of(context);
     switch (notification.target) {
       case RequestNotificationTarget(:final int requestId):
         navigator.pushNamed(AppRoutes.requestDetail, arguments: requestId);
+      case ReviewRequestNotificationTarget(:final int requestId):
+        navigator.pushNamed(AppRoutes.reviewRequest, arguments: requestId).then((Object? _) {
+          if (mounted) _viewModel.refresh();
+        });
       case PendingApprovalsNotificationTarget():
         navigator.maybePop();
         getIt<TabSwitcher>().switchTo(AppRoutes.requests);
@@ -132,6 +144,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final List<AppNotification> visible = state.visibleNotifications;
     if (visible.isEmpty) {
       final bool unreadFilter = state.filter == NotificationFilter.unread;
+      final bool isHr = getIt<CurrentEmployeeProvider>().currentRole() == UserRole.humanResources;
       return ListView(
         padding: padding,
         children: <Widget>[
@@ -140,7 +153,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             title: unreadFilter ? 'Estás al día' : 'Sin notificaciones',
             message: unreadFilter
                 ? 'No tienes notificaciones sin leer.'
-                : 'Aquí verás los cambios de tus solicitudes, tus boletas y tus beneficios.',
+                : isHr
+                    ? 'Aquí verás las solicitudes por aprobar y los cambios de tus solicitudes.'
+                    : 'Aquí verás los cambios de tus solicitudes, tus boletas y tus beneficios.',
           ),
         ],
       );
