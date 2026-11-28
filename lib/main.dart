@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flowboard/core/designsystem/appearance/appearance_scope.dart';
+import 'package:flowboard/core/designsystem/appearance/appearance_settings.dart';
+import 'package:flowboard/core/designsystem/appearance/living_background_clock.dart';
 import 'package:flowboard/core/designsystem/component/glass_background.dart';
 import 'package:flowboard/core/designsystem/theme/app_theme.dart';
+import 'package:flowboard/core/designsystem/theme/motion_page_transitions.dart';
 import 'package:flowboard/core/di/injection.dart';
 import 'package:flowboard/core/navigation/app_router.dart';
 import 'package:flowboard/core/navigation/flowboard_app.dart';
@@ -11,6 +15,7 @@ import 'package:flowboard/features/iam/presentation/ui/navigation/session_gate.d
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   setupDependencies();
+  await getIt<AppearanceSettings>().load();
   await getIt<RestoreSessionUseCase>().execute();
   runApp(const MainApp());
 }
@@ -18,24 +23,53 @@ Future<void> main() async {
 /// Root of the app: glass theme, Spanish locale, and the login or the signed-in shell.
 ///
 /// Full-screen forms are pushed on the root navigator, above the bottom bar, through
-/// [AppRouter.onGenerateRoute].
+/// [AppRouter.onGenerateRoute]. The appearance (background and motion effects) is shared with
+/// every screen through [AppearanceScope]; with the motion effects on, pages use the animated
+/// transition and the background is kept alive by one shared [LivingBackgroundClock].
 class MainApp extends StatelessWidget {
   /// Creates the root widget.
   const MainApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flowboard',
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      debugShowCheckedModeBanner: false,
-      scrollBehavior: const _SoftStretchScrollBehavior(),
-      locale: const Locale('es'),
-      supportedLocales: const <Locale>[Locale('es')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      onGenerateRoute: AppRouter.onGenerateRoute,
-      home: const GlassBackground(child: SessionGate(child: FlowboardApp())),
+    final AppearanceSettings appearance = getIt<AppearanceSettings>();
+    return AppearanceScope(
+      settings: appearance,
+      child: ListenableBuilder(
+        listenable: appearance,
+        builder: (BuildContext context, Widget? child) {
+          final bool motion = appearance.motionEffects;
+          return MaterialApp(
+            title: 'Flowboard',
+            theme: MotionPageTransitionsBuilder.apply(
+              AppTheme.light(palette: appearance.palette, glass: appearance.glassCards),
+              enabled: motion,
+            ),
+            darkTheme: MotionPageTransitionsBuilder.apply(
+              AppTheme.dark(palette: appearance.palette, glass: appearance.glassCards),
+              enabled: motion,
+            ),
+            // With more contrast the controls stay solid, like the cards.
+            highContrastTheme: MotionPageTransitionsBuilder.apply(
+              AppTheme.light(palette: appearance.palette),
+              enabled: motion,
+            ),
+            highContrastDarkTheme: MotionPageTransitionsBuilder.apply(
+              AppTheme.dark(palette: appearance.palette),
+              enabled: motion,
+            ),
+            debugShowCheckedModeBanner: false,
+            scrollBehavior: const _SoftStretchScrollBehavior(),
+            locale: const Locale('es'),
+            supportedLocales: const <Locale>[Locale('es')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            onGenerateRoute: AppRouter.onGenerateRoute,
+            builder: (BuildContext context, Widget? app) =>
+                LivingBackgroundClock(child: app ?? const SizedBox.shrink()),
+            home: const GlassBackground(child: SessionGate(child: FlowboardApp())),
+          );
+        },
+      ),
     );
   }
 }
