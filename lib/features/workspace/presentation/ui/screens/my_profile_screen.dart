@@ -5,7 +5,6 @@ import 'package:flowboard/core/designsystem/component/glass_card.dart';
 import 'package:flowboard/core/designsystem/icon/flowboard_icons.dart';
 import 'package:flowboard/core/designsystem/theme/app_spacing.dart';
 import 'package:flowboard/core/di/injection.dart';
-import 'package:flowboard/features/iam/presentation/ui/components/account_quick_settings.dart';
 import 'package:flowboard/features/workspace/domain/entity/employee.dart';
 import 'package:flowboard/features/workspace/domain/valueobject/identity_document.dart';
 import 'package:flowboard/features/workspace/presentation/state/my_profile_ui_state.dart';
@@ -17,8 +16,8 @@ import 'package:flowboard/features/workspace/presentation/ui/components/workspac
 import 'package:flowboard/features/workspace/presentation/ui/navigation/workspace_navigation.dart';
 import 'package:flowboard/features/workspace/presentation/viewmodel/my_profile_view_model.dart';
 
-/// Profile of the signed-in employee with shortcuts to the record and the organization chart, and
-/// the "Mi cuenta" section (payslip protection, account and sign out) that HR finds in "Más".
+/// Profile of the signed-in employee with shortcuts to the record and the organization chart. The
+/// account options (payslip protection, account and sign out) are at the end of the "Más" tab.
 class MyProfileScreen extends StatefulWidget {
   /// Creates the screen.
   const MyProfileScreen({super.key});
@@ -106,7 +105,6 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                 value: manager == null ? 'Sin jefe directo' : '${manager.name.fullName} · ${manager.positionTitle}',
               ),
               DetailRow(label: 'Fecha de ingreso', value: formatDisplayDate(employee.employmentPeriod.hireDate)),
-              const _LockedRow(label: 'Sueldo asignado', value: 'S/ ••••••'),
             ],
           ),
           const SectionTitle('Datos personales', topPadding: AppSpacing.m + 8),
@@ -116,8 +114,6 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               DetailRow(label: 'Correo electrónico', value: employee.email.value),
             ],
           ),
-          const SizedBox(height: AppSpacing.m),
-          const AccountQuickSettings(),
         ],
       ),
     );
@@ -160,42 +156,6 @@ class _ProfileCard extends StatelessWidget {
             StatusChip(status: employee.status),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Detail row whose value is hidden, marked with a lock icon.
-class _LockedRow extends StatelessWidget {
-  const _LockedRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 2,
-              children: <Widget>[
-                Text(label, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                Text(value, style: theme.textTheme.bodyLarge),
-              ],
-            ),
-          ),
-          Icon(
-            FlowboardIcons.lock,
-            size: 20,
-            color: theme.colorScheme.onSurfaceVariant,
-            semanticLabel: 'Dato protegido',
-          ),
-        ],
       ),
     );
   }

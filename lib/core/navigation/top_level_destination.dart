@@ -11,8 +11,7 @@ enum TopLevelDestination {
   attendance('Asistencia', FlowboardIcons.schedule, AppRoutes.attendance),
   more('Más', FlowboardIcons.menu, AppRoutes.more),
   home('Inicio', FlowboardIcons.home, AppRoutes.home),
-  payslips('Boletas', FlowboardIcons.creditCard, AppRoutes.payslips),
-  profile('Perfil', FlowboardIcons.person, AppRoutes.myProfile);
+  payslips('Boletas', FlowboardIcons.creditCard, AppRoutes.payslips);
 
   const TopLevelDestination(this.label, this.icon, this.route);
 
@@ -27,7 +26,7 @@ enum TopLevelDestination {
       case UserRole.humanResources:
         return const <TopLevelDestination>[panel, personal, requests, attendance, more];
       case UserRole.employee:
-        return const <TopLevelDestination>[home, requests, attendance, payslips, profile];
+        return const <TopLevelDestination>[home, requests, attendance, payslips, more];
     }
   }
 }

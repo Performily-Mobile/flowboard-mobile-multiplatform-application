@@ -3,20 +3,109 @@ import 'package:flowboard/core/designsystem/component/flowboard_top_bar.dart';
 import 'package:flowboard/core/designsystem/component/glass_card.dart';
 import 'package:flowboard/core/designsystem/icon/flowboard_icons.dart';
 import 'package:flowboard/core/designsystem/theme/app_spacing.dart';
+import 'package:flowboard/core/di/injection.dart';
 import 'package:flowboard/core/navigation/app_routes.dart';
+import 'package:flowboard/core/session/current_employee_provider.dart';
+import 'package:flowboard/core/session/user_role.dart';
+import 'package:flowboard/features/iam/presentation/ui/components/account_quick_settings.dart';
+import 'package:flowboard/features/notifications/presentation/ui/components/notifications_bell.dart';
 
-/// "Más" tab for HR: options grouped in two glass blocks, "Gestión" and "Mi cuenta".
+/// "Más" tab of both roles, with the same sections as the native app.
+///
+/// HR finds the management modules, its own employee view and the general options. Employees find
+/// their information (profile, record), their benefits, the organization chart, the notifications
+/// and, at the end, "Mi cuenta": the payslip protection, the account screen and sign out.
 class MorePage extends StatelessWidget {
-  /// Creates the screen.
   const MorePage({super.key});
 
   void _open(BuildContext context, String route) {
     Navigator.of(context).pushNamed(route);
   }
 
+  List<Widget> _hrSections(BuildContext context) => <Widget>[
+        _MoreSection(
+          title: 'Gestión',
+          items: <_MoreItemData>[
+            _MoreItemData(FlowboardIcons.accountTree, 'Organización', 'Áreas, posiciones y organigrama',
+                () => _open(context, AppRoutes.organization)),
+            _MoreItemData(FlowboardIcons.article, 'Tipos de solicitud', 'Campos, adjuntos y descuento de saldo',
+                () => _open(context, AppRoutes.requestTypes)),
+            _MoreItemData(FlowboardIcons.gift, 'Beneficios', 'Catálogo, asignación y entregas',
+                () => _open(context, AppRoutes.benefits)),
+            _MoreItemData(FlowboardIcons.creditCard, 'Boletas y pagos', 'Carga, publicación y estado de depósito',
+                () => _open(context, AppRoutes.payroll)),
+            _MoreItemData(FlowboardIcons.favorite, 'Bienestar', 'Espacios, dispositivos e indicadores',
+                () => _open(context, AppRoutes.wellbeing)),
+          ],
+        ),
+        _MoreSection(
+          title: 'Mi cuenta',
+          items: <_MoreItemData>[
+            _MoreItemData(FlowboardIcons.person, 'Mi perfil y autogestión', 'Ver mi información como colaborador',
+                () => _open(context, AppRoutes.myProfile)),
+            _MoreItemData(FlowboardIcons.article, 'Mis solicitudes', 'Vacaciones, permisos y licencias que pediste',
+                () => _open(context, AppRoutes.myRequests)),
+            _MoreItemData(FlowboardIcons.schedule, 'Mi asistencia', 'Marcar entrada y salida, y ver mis días',
+                () => _open(context, AppRoutes.myAttendance)),
+            _MoreItemData(FlowboardIcons.gift, 'Mis beneficios', 'Beneficios vigentes y entregados',
+                () => _open(context, AppRoutes.myBenefits)),
+            _MoreItemData(FlowboardIcons.calendar, 'Mi saldo de vacaciones', 'Días disponibles y movimientos',
+                () => _open(context, AppRoutes.myVacationBalance)),
+          ],
+        ),
+        _MoreSection(
+          title: 'General',
+          items: <_MoreItemData>[
+            _MoreItemData(FlowboardIcons.notifications, 'Notificaciones', 'Avisos de solicitudes, boletas y beneficios',
+                () => _open(context, AppRoutes.notifications),
+                trailing: const UnreadNotificationsCount()),
+            _MoreItemData(FlowboardIcons.lock, 'Cuenta y seguridad', 'Contraseña, privacidad y cierre de sesión',
+                () => _open(context, AppRoutes.account)),
+          ],
+        ),
+      ];
+
+  List<Widget> _employeeSections(BuildContext context) => <Widget>[
+        _MoreSection(
+          title: 'Mi información',
+          items: <_MoreItemData>[
+            _MoreItemData(FlowboardIcons.person, 'Mi perfil', 'Datos personales, contrato y puesto',
+                () => _open(context, AppRoutes.myProfile)),
+            _MoreItemData(FlowboardIcons.folder, 'Mi expediente', 'Documentos de tu legajo',
+                () => _open(context, AppRoutes.myRecord)),
+          ],
+        ),
+        _MoreSection(
+          title: 'Beneficios',
+          items: <_MoreItemData>[
+            _MoreItemData(FlowboardIcons.gift, 'Mis beneficios', 'Beneficios vigentes y entregados',
+                () => _open(context, AppRoutes.myBenefits)),
+            _MoreItemData(FlowboardIcons.calendar, 'Mi saldo de vacaciones', 'Días disponibles y movimientos',
+                () => _open(context, AppRoutes.myVacationBalance)),
+          ],
+        ),
+        _MoreSection(
+          title: 'Empresa',
+          items: <_MoreItemData>[
+            _MoreItemData(FlowboardIcons.accountTree, 'Organigrama', 'Quién es quién en cada área',
+                () => _open(context, AppRoutes.organizationChart)),
+          ],
+        ),
+        _MoreSection(
+          title: 'General',
+          items: <_MoreItemData>[
+            _MoreItemData(FlowboardIcons.notifications, 'Notificaciones', 'Avisos de tus solicitudes, boletas y beneficios',
+                () => _open(context, AppRoutes.notifications),
+                trailing: const UnreadNotificationsCount()),
+          ],
+        ),
+        const AccountQuickSettings(),
+      ];
+
   @override
   Widget build(BuildContext context) {
     final double bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bool isHr = getIt<CurrentEmployeeProvider>().currentRole() == UserRole.humanResources;
     return Scaffold(
       body: Column(
         children: <Widget>[
@@ -27,44 +116,12 @@ class MorePage extends StatelessWidget {
                 AppSpacing.screenHorizontal,
                 AppSpacing.xs,
                 AppSpacing.screenHorizontal,
-                AppSpacing.xl + bottomInset,
+                AppSpacing.xl + 96 + bottomInset,
               ),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: AppSpacing.sectionGap,
-                children: <Widget>[
-                  _MoreSection(
-                    title: 'Gestión',
-                    items: <_MoreItemData>[
-                      _MoreItemData(FlowboardIcons.accountTree, 'Organización', 'Áreas, posiciones y organigrama',
-                          () => _open(context, AppRoutes.organization)),
-                      _MoreItemData(FlowboardIcons.article, 'Tipos de solicitud', 'Campos, adjuntos y descuento de saldo',
-                          () => _open(context, AppRoutes.requestTypes)),
-                      _MoreItemData(FlowboardIcons.gift, 'Beneficios', 'Catálogo, asignación y entregas',
-                          () => _open(context, AppRoutes.benefits)),
-                      _MoreItemData(FlowboardIcons.creditCard, 'Boletas y pagos', 'Carga, publicación y estado de depósito',
-                          () => _open(context, AppRoutes.payroll)),
-                      _MoreItemData(FlowboardIcons.favorite, 'Bienestar', 'Espacios, dispositivos e indicadores',
-                          () => _open(context, AppRoutes.wellbeing)),
-                    ],
-                  ),
-                  _MoreSection(
-                    title: 'Mi cuenta',
-                    items: <_MoreItemData>[
-                      _MoreItemData(FlowboardIcons.person, 'Mi perfil y autogestión', 'Ver mi información como colaborador',
-                          () => _open(context, AppRoutes.myProfile)),
-                      _MoreItemData(FlowboardIcons.article, 'Mis solicitudes', 'Vacaciones, permisos y licencias que pediste',
-                          () => _open(context, AppRoutes.myRequests)),
-                      _MoreItemData(FlowboardIcons.schedule, 'Mi asistencia', 'Marcar entrada y salida, y ver mis días',
-                          () => _open(context, AppRoutes.myAttendance)),
-                      _MoreItemData(FlowboardIcons.gift, 'Mis beneficios', 'Beneficios vigentes y entregados',
-                          () => _open(context, AppRoutes.myBenefits)),
-                      _MoreItemData(FlowboardIcons.schedule, 'Mi saldo de vacaciones', 'Días disponibles y movimientos',
-                          () => _open(context, AppRoutes.myVacationBalance)),
-                      _MoreItemData(FlowboardIcons.lock, 'Cuenta y seguridad', 'Huella, idioma y cierre de sesión',
-                          () => _open(context, AppRoutes.account)),
-                    ],
-                  ),
-                ],
+                children: isHr ? _hrSections(context) : _employeeSections(context),
               ),
             ),
           ),
@@ -75,12 +132,15 @@ class MorePage extends StatelessWidget {
 }
 
 class _MoreItemData {
-  const _MoreItemData(this.icon, this.title, this.subtitle, this.onTap);
+  const _MoreItemData(this.icon, this.title, this.subtitle, this.onTap, {this.trailing});
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+
+  /// Widget before the chevron, such as the unread count of the notifications.
+  final Widget? trailing;
 }
 
 /// Titled group of options shown inside a glass card.
@@ -165,6 +225,7 @@ class _MoreItem extends StatelessWidget {
                 ],
               ),
             ),
+            if (data.trailing != null) data.trailing!,
             Icon(FlowboardIcons.chevronRight, color: scheme.onSurfaceVariant),
           ],
         ),

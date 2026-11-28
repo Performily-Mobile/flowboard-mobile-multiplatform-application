@@ -22,7 +22,7 @@ class WorkspaceRoutes {
   static const String employeeDetail = '/employee-detail';
   static const String editPersonalData = '/edit-personal-data';
   static const String organization = AppRoutes.organization;
-  static const String organizationChart = '/organization-chart';
+  static const String organizationChart = AppRoutes.organizationChart;
   static const String myProfile = AppRoutes.myProfile;
   static const String myRecord = AppRoutes.myRecord;
 }

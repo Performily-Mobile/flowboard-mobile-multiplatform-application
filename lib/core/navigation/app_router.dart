@@ -5,6 +5,9 @@ import 'package:flowboard/core/navigation/app_routes.dart';
 import 'package:flowboard/core/navigation/feature_route_registry.dart';
 import 'package:flowboard/core/navigation/more_page.dart';
 import 'package:flowboard/core/navigation/pending_feature_page.dart';
+import 'package:flowboard/core/navigation/restricted_access_page.dart';
+import 'package:flowboard/core/session/current_employee_provider.dart';
+import 'package:flowboard/core/session/user_role.dart';
 
 /// Builds the page of every route.
 ///
@@ -38,12 +41,37 @@ class AppRouter {
   ///
   /// Routes are untyped so a page can close with a result (for example the id of a new record);
   /// callers push them without a type argument and read the result as an [Object].
+  /// Screens only HR staff can open. An employee who reaches one (an old link, a notification)
+  /// sees the restricted access page instead of someone else's data.
+  static const Set<String> _hrOnly = <String>{
+    AppRoutes.panel,
+    AppRoutes.employees,
+    AppRoutes.organization,
+    AppRoutes.payroll,
+    AppRoutes.wellbeing,
+    AppRoutes.benefits,
+    AppRoutes.requestTypes,
+    AppRoutes.attendanceAreaReport,
+    AppRoutes.vacationBalances,
+  };
+
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
-    final Widget page = getIt<FeatureRouteRegistry>().resolve(settings) ?? _corePage(settings);
+    final Widget page = _isRestricted(settings.name)
+        ? const RestrictedAccessPage()
+        : getIt<FeatureRouteRegistry>().resolve(settings) ?? _corePage(settings);
     return MaterialPageRoute<dynamic>(
       settings: settings,
       builder: (BuildContext context) => GlassBackground(child: page),
     );
+  }
+
+  static bool _isRestricted(String? name) {
+    if (name == null || !_hrOnly.contains(name)) return false;
+    try {
+      return getIt<CurrentEmployeeProvider>().currentRole() == UserRole.employee;
+    } catch (_) {
+      return false;
+    }
   }
 
   static Widget _corePage(RouteSettings settings) {

@@ -23,6 +23,7 @@ class AppRoutes {
   static const String myRequests = '/my-requests';
   static const String myAttendance = '/my-attendance';
   static const String account = '/account';
+  static const String notifications = '/notifications';
 
   /// Reports and detail screens opened from the dashboard; their bounded contexts register them.
   static const String attendanceAreaReport = '/attendance-area-report';
@@ -37,6 +38,7 @@ class AppRoutes {
   /// Detail of one of the viewer's requests; receives the request identifier as the route argument.
   static const String requestDetail = '/request-detail';
   static const String myRecord = '/my-record';
+  static const String organizationChart = '/organization-chart';
 
   /// Temporary screen; receives the title as the route argument.
   static const String pendingFeature = '/pending';
