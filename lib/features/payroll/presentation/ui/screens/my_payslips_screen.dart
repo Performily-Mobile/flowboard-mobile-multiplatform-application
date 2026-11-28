@@ -77,10 +77,14 @@ class _MyPayslipsScreenState extends State<MyPayslipsScreen> {
             children: <Widget>[
               const FlowboardTopBar(title: 'Mis boletas'),
               Expanded(
-                child: state.isLocked
+                child: state.isCheckingLock
+                    ? const IgnorePointer(child: SkeletonList(itemCount: 4, showAvatar: false))
+                    : state.isLocked
                     ? _LockedPayslips(
                         isVerifying: state.isVerifying,
                         message: state.lockMessage,
+                        messageIsError: state.lockMessageIsError,
+                        preferPassword: state.preferPassword,
                         onUnlockWithFingerprint: () => _viewModel.unlock(withPassword: false),
                         onUsePassword: () => _viewModel.unlock(withPassword: true),
                       )
@@ -106,12 +110,18 @@ class _LockedPayslips extends StatelessWidget {
   const _LockedPayslips({
     required this.isVerifying,
     required this.message,
+    required this.messageIsError,
+    required this.preferPassword,
     required this.onUnlockWithFingerprint,
     required this.onUsePassword,
   });
 
   final bool isVerifying;
   final String? message;
+  final bool messageIsError;
+
+  /// True when the fingerprint cannot be used: the PIN or password becomes the main button.
+  final bool preferPassword;
   final VoidCallback onUnlockWithFingerprint;
   final VoidCallback onUsePassword;
 
@@ -156,34 +166,62 @@ class _LockedPayslips extends StatelessWidget {
                     style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                   ),
                   const SizedBox(height: AppSpacing.l),
-                  SizedBox(
-                    height: 44,
-                    child: FilledButton.icon(
-                      onPressed: isVerifying ? null : onUnlockWithFingerprint,
-                      icon: isVerifying ? const PayrollButtonProgress() : const Icon(Icons.fingerprint, size: 20),
-                      label: const Text('Desbloquear con huella'),
-                    ),
+                  if (error != null) ...<Widget>[
+                    _LockMessage(text: error, isError: messageIsError),
+                    const SizedBox(height: AppSpacing.l),
+                  ],
+                  FilledButton.icon(
+                    onPressed: isVerifying ? null : (preferPassword ? onUsePassword : onUnlockWithFingerprint),
+                    icon: isVerifying
+                        ? const PayrollButtonProgress()
+                        : Icon(preferPassword ? Icons.pin_outlined : Icons.fingerprint, size: 20),
+                    label: Text(preferPassword ? 'Usar PIN o contraseña' : 'Desbloquear con huella'),
                   ),
                   const SizedBox(height: AppSpacing.s),
                   TextButton(
-                    onPressed: isVerifying ? null : onUsePassword,
-                    child: const Text('Usar contraseña'),
+                    onPressed: isVerifying ? null : (preferPassword ? onUnlockWithFingerprint : onUsePassword),
+                    child: Text(preferPassword ? 'Intentar con huella' : 'Usar PIN o contraseña'),
                   ),
-                  if (error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.xs),
-                      child: Text(
-                        error,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
-                      ),
-                    ),
                 ],
               ),
             ),
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Message under the lock card: red with an error icon when the check failed, or a quiet info note
+/// when it only explains what the employee has to do.
+class _LockMessage extends StatelessWidget {
+  const _LockMessage({required this.text, required this.isError});
+
+  final String text;
+  final bool isError;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final Color color = isError ? scheme.onErrorContainer : scheme.onSecondaryContainer;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.m),
+        decoration: BoxDecoration(
+          color: isError ? scheme.errorContainer : scheme.secondaryContainer,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.s,
+          children: <Widget>[
+            Icon(isError ? FlowboardIcons.warning : FlowboardIcons.info, size: 18, color: color),
+            Expanded(child: Text(text, style: theme.textTheme.bodySmall?.copyWith(color: color))),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -306,27 +344,103 @@ class _PayslipsList extends StatelessWidget {
               : const SizedBox.shrink();
         }
         final Payslip payslip = visible[index - 1];
-        return PayrollListRow(
+        return Padding(
           key: ValueKey<int>(payslip.id),
-          leading: const PayrollIconAvatar(),
-          title: payslip.period.label,
-          subtitle: 'Emitida el ${PayrollFormatters.shortDate(payslip.issueDate)} · '
-              '${PayrollFormatters.total(PayrollFormatters.money(payslip.netAmount))}',
-          subtitleMaxLines: 2,
-          onTap: () => onOpen(payslip),
-          trailing: <Widget>[
-            PayrollChip.payment(payslip.payment.status),
-            if (state.downloadingId == payslip.id)
-              const SizedBox(width: 48, height: 48, child: Center(child: PayrollButtonProgress()))
-            else
-              GlassCircleButton(
-                icon: FlowboardIcons.download,
-                tooltip: 'Descargar boleta de ${payslip.period.inlineLabel}',
-                onPressed: () => onDownload(payslip),
-              ),
-          ],
+          padding: const EdgeInsets.only(top: AppSpacing.m),
+          child: _PayslipCard(
+            payslip: payslip,
+            isDownloading: state.downloadingId == payslip.id,
+            onTap: () => onOpen(payslip),
+            onDownload: () => onDownload(payslip),
+          ),
         );
       },
+    );
+  }
+}
+
+/// White card of one payslip, like the cards of Solicitudes: month and issue date with the payment
+/// status on top, and the net amount with the download button below.
+class _PayslipCard extends StatelessWidget {
+  const _PayslipCard({
+    required this.payslip,
+    required this.isDownloading,
+    required this.onTap,
+    required this.onDownload,
+  });
+
+  final Payslip payslip;
+  final bool isDownloading;
+  final VoidCallback onTap;
+  final VoidCallback onDownload;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
+    final String amount = PayrollFormatters.money(payslip.netAmount);
+    return GlassCard(
+      onTap: onTap,
+      padding: const EdgeInsets.fromLTRB(AppSpacing.l, AppSpacing.l, AppSpacing.m, AppSpacing.m),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpacing.m,
+        children: <Widget>[
+          Row(
+            spacing: AppSpacing.m,
+            children: <Widget>[
+              const PayrollIconAvatar(),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: <Widget>[
+                    Text(
+                      payslip.period.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      'Emitida el ${PayrollFormatters.shortDate(payslip.issueDate)}',
+                      style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                    ),
+                  ],
+                ),
+              ),
+              PayrollChip.payment(payslip.payment.status),
+            ],
+          ),
+          Row(
+            children: <Widget>[
+              const SizedBox(width: 40 + AppSpacing.m),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('Pago total', style: theme.textTheme.labelMedium?.copyWith(color: muted)),
+                    Text(
+                      amount,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (isDownloading)
+                const SizedBox(width: 48, height: 48, child: Center(child: PayrollButtonProgress()))
+              else
+                TextButton.icon(
+                  onPressed: onDownload,
+                  icon: const Icon(FlowboardIcons.download, size: 18),
+                  label: const Text('Descargar'),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

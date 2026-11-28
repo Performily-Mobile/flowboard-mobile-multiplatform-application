@@ -18,8 +18,11 @@ class MyPayslipsUiState {
   /// Creates the state; the payslips start locked.
   const MyPayslipsUiState({
     this.isLocked = true,
+    this.isCheckingLock = false,
     this.isVerifying = false,
     this.lockMessage,
+    this.lockMessageIsError = false,
+    this.preferPassword = false,
     required this.selectedYear,
     required this.years,
     this.isLoading = false,
@@ -31,10 +34,19 @@ class MyPayslipsUiState {
   });
 
   final bool isLocked;
+
+  /// True while it is read whether the employee protects the payslips; nothing is shown yet.
+  final bool isCheckingLock;
   final bool isVerifying;
 
   /// Why the last verification did not unlock the payslips.
   final String? lockMessage;
+
+  /// True when [lockMessage] is an error (red); false when it only explains what to do.
+  final bool lockMessageIsError;
+
+  /// True when the fingerprint cannot be used, so the PIN or password becomes the main button.
+  final bool preferPassword;
   final int selectedYear;
   final List<int> years;
   final bool isLoading;
@@ -63,8 +75,11 @@ class MyPayslipsUiState {
   /// Copy with the given values replaced.
   MyPayslipsUiState copyWith({
     bool? isLocked,
+    bool? isCheckingLock,
     bool? isVerifying,
     Object? lockMessage = _keep,
+    bool? lockMessageIsError,
+    bool? preferPassword,
     int? selectedYear,
     bool? isLoading,
     List<Payslip>? payslips,
@@ -75,8 +90,11 @@ class MyPayslipsUiState {
   }) {
     return MyPayslipsUiState(
       isLocked: isLocked ?? this.isLocked,
+      isCheckingLock: isCheckingLock ?? this.isCheckingLock,
       isVerifying: isVerifying ?? this.isVerifying,
       lockMessage: identical(lockMessage, _keep) ? this.lockMessage : lockMessage as String?,
+      lockMessageIsError: lockMessageIsError ?? this.lockMessageIsError,
+      preferPassword: preferPassword ?? this.preferPassword,
       selectedYear: selectedYear ?? this.selectedYear,
       years: years,
       isLoading: isLoading ?? this.isLoading,

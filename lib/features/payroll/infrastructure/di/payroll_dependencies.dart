@@ -16,10 +16,13 @@ import 'package:flowboard/features/payroll/application/usecase/unlock_my_payslip
 import 'package:flowboard/features/payroll/application/usecase/upload_payslip_use_case.dart';
 import 'package:flowboard/features/payroll/application/usecase/validate_payslip_file_use_case.dart';
 import 'package:flowboard/features/payroll/domain/repository/identity_verifier.dart';
+import 'package:flowboard/features/iam/application/session/payslip_lock_settings.dart';
 import 'package:flowboard/features/payroll/domain/repository/payroll_employee_directory.dart';
 import 'package:flowboard/features/payroll/domain/repository/payroll_period_repository.dart';
 import 'package:flowboard/features/payroll/domain/repository/payslip_file_storage.dart';
+import 'package:flowboard/features/payroll/domain/repository/payslip_lock_policy.dart';
 import 'package:flowboard/features/payroll/domain/repository/payslip_repository.dart';
+import 'package:flowboard/features/payroll/infrastructure/acl/iam_payslip_lock_policy.dart';
 import 'package:flowboard/features/payroll/infrastructure/acl/workspace_payroll_employee_directory.dart';
 import 'package:flowboard/features/payroll/infrastructure/local/local_auth_identity_verifier.dart';
 import 'package:flowboard/features/payroll/infrastructure/local/local_payslip_file_storage.dart';
@@ -36,7 +39,7 @@ import 'package:flowboard/features/workspace/application/usecase/get_employees_u
 
 /// Registers the dependencies of the Payroll bounded context and its routes.
 ///
-/// It must run after the Workspace setup, because the anti-corruption layer reads its use cases.
+/// It must run after the IAM and Workspace setups, because the anti-corruption layers read them.
 /// Services, repositories and use cases are singletons; view models are created for each screen.
 void setupPayrollDependencies() {
   getIt
@@ -52,6 +55,8 @@ void setupPayrollDependencies() {
     // Temporary, as in the Android app: replace it with the real storage once it is defined.
     ..registerLazySingleton<PayslipFileStorage>(() => const LocalPayslipFileStorage())
     ..registerLazySingleton<IdentityVerifier>(() => LocalAuthIdentityVerifier())
+    ..registerLazySingleton<PayslipLockPolicy>(
+        () => IamPayslipLockPolicy(settings: getIt<PayslipLockSettings>()))
     ..registerLazySingleton<GetPayrollPeriodsUseCase>(
         () => GetPayrollPeriodsUseCase(repository: getIt<PayrollPeriodRepository>()))
     ..registerLazySingleton<GetPayrollAreasUseCase>(
@@ -76,7 +81,7 @@ void setupPayrollDependencies() {
     ..registerLazySingleton<MarkPayslipAsObservedUseCase>(
         () => MarkPayslipAsObservedUseCase(repository: getIt<PayslipRepository>()))
     ..registerLazySingleton<UnlockMyPayslipsUseCase>(
-        () => UnlockMyPayslipsUseCase(verifier: getIt<IdentityVerifier>()))
+        () => UnlockMyPayslipsUseCase(verifier: getIt<IdentityVerifier>(), policy: getIt<PayslipLockPolicy>()))
     ..registerLazySingleton<GetMyPayslipsUseCase>(() => GetMyPayslipsUseCase(
           repository: getIt<PayslipRepository>(),
           currentEmployeeProvider: getIt<CurrentEmployeeProvider>(),

@@ -18,8 +18,14 @@ class LocalAuthIdentityVerifier implements IdentityVerifier {
   @override
   Future<IdentityVerification> verify({required bool allowDeviceCredential}) async {
     try {
-      if (!await _auth.isDeviceSupported()) return IdentityVerification.unavailable;
-      if (!allowDeviceCredential && !await _auth.canCheckBiometrics) return IdentityVerification.unavailable;
+      // No PIN, pattern or password on the phone: neither option can verify the employee.
+      if (!await _auth.isDeviceSupported()) return IdentityVerification.noScreenLock;
+      if (!allowDeviceCredential) {
+        // The sensor may exist without any fingerprint registered (the emulator starts that way).
+        final bool hasSensor = await _auth.canCheckBiometrics;
+        final List<BiometricType> enrolled = hasSensor ? await _auth.getAvailableBiometrics() : const <BiometricType>[];
+        if (enrolled.isEmpty) return IdentityVerification.unavailable;
+      }
       final bool verified = await _auth.authenticate(
         localizedReason: _reason,
         biometricOnly: !allowDeviceCredential,

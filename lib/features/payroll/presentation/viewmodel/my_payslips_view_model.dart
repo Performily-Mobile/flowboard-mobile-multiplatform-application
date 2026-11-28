@@ -10,17 +10,24 @@ import 'package:flowboard/features/payroll/presentation/viewmodel/payroll_error_
 
 /// View model of "Mis boletas" of the employee (MA-64, MA-65, US41, US42).
 ///
-/// The payslips stay hidden until the employee verifies their identity (UF-03); then the published
-/// payslips of the selected year are listed and each one can be downloaded.
+/// The payslips stay hidden until the employee verifies their identity (UF-03), unless the
+/// protection was turned off in "Cuenta y seguridad"; then the published payslips of the selected
+/// year are listed and each one can be downloaded. A change of that choice applies at once.
 class MyPayslipsViewModel extends ViewModel<MyPayslipsUiState> {
-  /// Creates the view model; it loads the payslips at once when they were already unlocked.
+  /// Creates the view model; it loads the payslips at once when they were already unlocked or the
+  /// protection is off.
   MyPayslipsViewModel({
     required this.unlockMyPayslips,
     required this.getMyPayslips,
     required this.getDownloadLink,
     DateTime? today,
   }) : super(_initialState(today ?? DateTime.now(), unlockMyPayslips.isUnlocked)) {
-    if (!state.isLocked) load();
+    unlockMyPayslips.policy.addListener(_onLockPolicyChanged);
+    if (state.isLocked) {
+      _applyLockPolicy();
+    } else {
+      load();
+    }
   }
 
   final UnlockMyPayslipsUseCase unlockMyPayslips;
@@ -35,9 +42,35 @@ class MyPayslipsViewModel extends ViewModel<MyPayslipsUiState> {
   static MyPayslipsUiState _initialState(DateTime today, bool unlocked) {
     return MyPayslipsUiState(
       isLocked: !unlocked,
+      isCheckingLock: !unlocked,
       selectedYear: today.year,
       years: <int>[for (int i = 0; i < _yearsShown; i++) today.year - i],
     );
+  }
+
+  void _onLockPolicyChanged() => _applyLockPolicy();
+
+  /// Locks or unlocks the list according to the protection chosen by the employee.
+  Future<void> _applyLockPolicy() async {
+    final bool required = await unlockMyPayslips.isLockRequired();
+    if (required) {
+      update((MyPayslipsUiState s) => s.copyWith(
+            isCheckingLock: false,
+            isLocked: true,
+            payslips: s.isLocked ? null : const <Payslip>[],
+            lockMessage: s.isLocked ? s.lockMessage : null,
+          ));
+      return;
+    }
+    final bool wasLocked = state.isLocked;
+    update((MyPayslipsUiState s) => s.copyWith(isCheckingLock: false, isLocked: false));
+    if (wasLocked) load();
+  }
+
+  @override
+  void dispose() {
+    unlockMyPayslips.policy.removeListener(_onLockPolicyChanged);
+    super.dispose();
   }
 
   /// "Desbloquear con huella" ([withPassword] false) or "Usar contraseña" ([withPassword] true).
@@ -52,12 +85,26 @@ class MyPayslipsViewModel extends ViewModel<MyPayslipsUiState> {
       case IdentityVerification.failed:
         update((MyPayslipsUiState s) => s.copyWith(
               isVerifying: false,
-              lockMessage: 'No pudimos verificar tu identidad. Reintenta o usa tu contraseña.',
+              lockMessageIsError: true,
+              lockMessage: withPassword
+                  ? 'No pudimos verificar tu identidad. Inténtalo de nuevo.'
+                  : 'No pudimos verificar tu huella. Reintenta o usa el PIN de tu teléfono.',
             ));
       case IdentityVerification.unavailable:
         update((MyPayslipsUiState s) => s.copyWith(
               isVerifying: false,
-              lockMessage: 'Tu dispositivo no tiene la huella configurada. Usa tu contraseña.',
+              preferPassword: true,
+              lockMessageIsError: false,
+              lockMessage: 'Tu teléfono no tiene una huella registrada. Entra con el PIN, patrón o contraseña '
+                  'con que lo desbloqueas.',
+            ));
+      case IdentityVerification.noScreenLock:
+        update((MyPayslipsUiState s) => s.copyWith(
+              isVerifying: false,
+              preferPassword: true,
+              lockMessageIsError: false,
+              lockMessage: 'Tu teléfono no tiene bloqueo de pantalla. Configura un PIN o contraseña en '
+                  'Ajustes > Seguridad y vuelve a intentarlo.',
             ));
     }
   }

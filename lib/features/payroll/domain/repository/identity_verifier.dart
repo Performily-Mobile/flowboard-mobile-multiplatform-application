@@ -6,8 +6,11 @@ enum IdentityVerification {
   /// The employee cancelled or the check did not match.
   failed,
 
-  /// The device has no biometrics set up; the password must be used.
+  /// The device has no fingerprint or face registered; the PIN or password of the device must be used.
   unavailable,
+
+  /// The device has no screen lock at all (no PIN, pattern or password), so nothing can be verified.
+  noScreenLock,
 }
 
 /// Port to verify the identity of the employee with the biometrics or the lock of the device.
