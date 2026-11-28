@@ -40,4 +40,6 @@ class FlowboardIcons {
   static const IconData eventBusy = Icons.event_busy_outlined;
   static const IconData receipt = Icons.receipt_long_outlined;
   static const IconData beach = Icons.beach_access_outlined;
+  static const IconData palette = Icons.palette_outlined;
+  static const IconData motion = Icons.auto_awesome_outlined;
 }

@@ -23,6 +23,9 @@ class AppRoutes {
   static const String myRequests = '/my-requests';
   static const String myAttendance = '/my-attendance';
   static const String account = '/account';
+
+  /// Background and motion effects; both roles open it from "Más".
+  static const String appearance = '/appearance';
   static const String notifications = '/notifications';
 
   /// Reports and detail screens opened from the dashboard; their bounded contexts register them.

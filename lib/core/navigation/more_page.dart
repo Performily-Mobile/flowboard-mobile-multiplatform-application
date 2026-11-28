@@ -56,9 +56,11 @@ class MorePage extends StatelessWidget {
         _MoreSection(
           title: 'General',
           items: <_MoreItemData>[
-            _MoreItemData(FlowboardIcons.notifications, 'Notificaciones', 'Avisos de solicitudes, boletas y beneficios',
+            _MoreItemData(FlowboardIcons.notifications, 'Notificaciones', 'Solicitudes por aprobar y cambios en las tuyas',
                 () => _open(context, AppRoutes.notifications),
                 trailing: const UnreadNotificationsCount()),
+            _MoreItemData(FlowboardIcons.palette, 'Apariencia', 'Fondo y efectos de movimiento',
+                () => _open(context, AppRoutes.appearance)),
             _MoreItemData(FlowboardIcons.lock, 'Cuenta y seguridad', 'Contraseña, privacidad y cierre de sesión',
                 () => _open(context, AppRoutes.account)),
           ],
@@ -97,6 +99,8 @@ class MorePage extends StatelessWidget {
             _MoreItemData(FlowboardIcons.notifications, 'Notificaciones', 'Avisos de tus solicitudes, boletas y beneficios',
                 () => _open(context, AppRoutes.notifications),
                 trailing: const UnreadNotificationsCount()),
+            _MoreItemData(FlowboardIcons.palette, 'Apariencia', 'Fondo y efectos de movimiento',
+                () => _open(context, AppRoutes.appearance)),
           ],
         ),
         const AccountQuickSettings(),

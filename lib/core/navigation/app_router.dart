@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flowboard/core/designsystem/component/glass_background.dart';
 import 'package:flowboard/core/di/injection.dart';
 import 'package:flowboard/core/navigation/app_routes.dart';
+import 'package:flowboard/core/navigation/appearance_page.dart';
 import 'package:flowboard/core/navigation/feature_route_registry.dart';
 import 'package:flowboard/core/navigation/more_page.dart';
 import 'package:flowboard/core/navigation/pending_feature_page.dart';
@@ -77,6 +78,7 @@ class AppRouter {
   static Widget _corePage(RouteSettings settings) {
     final String? name = settings.name;
     if (name == AppRoutes.more) return const MorePage();
+    if (name == AppRoutes.appearance) return const AppearancePage();
     if (name == AppRoutes.pendingFeature) {
       return PendingFeaturePage(title: settings.arguments as String? ?? 'Sección');
     }
