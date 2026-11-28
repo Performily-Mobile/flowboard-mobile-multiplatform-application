@@ -20,6 +20,7 @@ import 'package:flowboard/features/dashboard/presentation/ui/components/dashboar
 import 'package:flowboard/features/dashboard/presentation/ui/components/dashboard_skeleton.dart';
 import 'package:flowboard/features/dashboard/presentation/ui/components/request_to_attend_item.dart';
 import 'package:flowboard/features/dashboard/presentation/viewmodel/hr_dashboard_view_model.dart';
+import 'package:flowboard/features/notifications/presentation/ui/components/notifications_bell.dart';
 
 /// HR dashboard (MA-18): indicators, today's attendance per area and the oldest pending requests.
 ///
@@ -80,12 +81,7 @@ class _HrDashboardScreenState extends State<HrDashboardScreen> {
               FlowboardTopBar(
                 title: DashboardFormatters.greeting(dashboard?.userFirstName, _now),
                 subtitle: DashboardFormatters.dateLabel(_now),
-                actions: <Widget>[
-                  _NotificationsButton(
-                    hasPending: (dashboard?.pendingRequests ?? 0) > 0,
-                    onPressed: () => _push(AppRoutes.pendingFeature, arguments: 'Notificaciones'),
-                  ),
-                ],
+                actions: const <Widget>[NotificationsBell()],
               ),
               Expanded(
                 child: state.isLoading
@@ -141,41 +137,6 @@ class _HrDashboardScreenState extends State<HrDashboardScreen> {
           );
         },
       ),
-    );
-  }
-}
-
-/// Glass bell of the top bar, with a dot when there are requests waiting.
-class _NotificationsButton extends StatelessWidget {
-  const _NotificationsButton({required this.hasPending, required this.onPressed});
-
-  final bool hasPending;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final GlassTokens tokens = GlassTokens.of(context);
-    return Stack(
-      clipBehavior: Clip.none,
-      children: <Widget>[
-        GlassCircleButton(icon: FlowboardIcons.notifications, tooltip: 'Notificaciones', onPressed: onPressed),
-        if (hasPending)
-          Positioned(
-            top: 10,
-            right: 10,
-            child: IgnorePointer(
-              child: Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  color: AppColors.error,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: tokens.glassBorder, width: 1.5),
-                ),
-              ),
-            ),
-          ),
-      ],
     );
   }
 }
