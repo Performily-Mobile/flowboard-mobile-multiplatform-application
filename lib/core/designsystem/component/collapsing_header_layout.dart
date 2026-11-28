@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flowboard/core/designsystem/appearance/app_background.dart';
+import 'package:flowboard/core/designsystem/appearance/living_background_clock.dart';
+import 'package:flowboard/core/designsystem/component/glass_background.dart';
 import 'package:flowboard/core/designsystem/theme/app_glass.dart';
 
 /// Layout whose header (search box, filters, tabs) slides away while the list scrolls down and
 /// comes back as soon as the user scrolls up, like the search bar of Gmail.
 ///
-/// The header is a blurred glass strip, so the list can be seen moving behind it. The content
+/// The header is a blurred glass strip, so the list can be seen moving behind it. Over a flat
+/// background it also gets a veil of the background color; over a background with lights (a
+/// different one, or the classic with motion effects on) the veil is left almost clear, because
+/// a flat color would show as a band against those lights. The content
 /// must be scrollable (usually a [ListView]) and must apply the padding given by
 /// [contentBuilder] so its first item starts below the header.
 class CollapsingHeaderLayout extends StatefulWidget {
@@ -82,6 +88,7 @@ class _CollapsingHeaderLayoutState extends State<CollapsingHeaderLayout> {
   @override
   Widget build(BuildContext context) {
     final GlassTokens tokens = GlassTokens.of(context);
+    final Color veil = _veil(context, tokens);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _measureHeader();
     });
@@ -103,7 +110,7 @@ class _CollapsingHeaderLayoutState extends State<CollapsingHeaderLayout> {
                   child: BackdropFilter(
                     filter: tokens.backdrop,
                     child: DecoratedBox(
-                      decoration: BoxDecoration(color: tokens.background.withValues(alpha: tokens.headerOpacity)),
+                      decoration: BoxDecoration(color: veil),
                       child: widget.header,
                     ),
                   ),
@@ -114,5 +121,18 @@ class _CollapsingHeaderLayoutState extends State<CollapsingHeaderLayout> {
         ),
       ),
     );
+  }
+
+  /// Background-colored veil behind the header.
+  ///
+  /// It uses the base color of the current background (already tinted by the palette), so it
+  /// matches what is painted behind it. The full [GlassTokens.headerOpacity] is only safe over a
+  /// flat background; with lights under the header any flat veil leaves a visible band, so it is
+  /// almost clear and the blur alone keeps the list readable behind it.
+  Color _veil(BuildContext context, GlassTokens tokens) {
+    if (MediaQuery.highContrastOf(context)) return tokens.background;
+    final BackgroundPalette palette = backgroundPaletteOf(context);
+    final bool flat = palette.isFlat && LivingBackgroundClock.of(context) == null;
+    return palette.top.withValues(alpha: flat ? tokens.headerOpacity : 0.12);
   }
 }
