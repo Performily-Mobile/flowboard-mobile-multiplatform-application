@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flowboard/core/designsystem/appearance/appearance_scope.dart';
+import 'package:flowboard/core/designsystem/component/liquid_lens_selector.dart';
 import 'package:flowboard/core/designsystem/theme/app_glass.dart';
 
 /// Pill-shaped glass tab selector used for every set of tabs and single-choice switch.
 ///
 /// Up to three options always share the width equally, so every screen draws the same full-width
-/// bar (a long label is shortened with an ellipsis); with more options the row scrolls horizontally. The selected option is a raised pill of
-/// stronger glass.
+/// bar (a long label is shortened with an ellipsis). There the selected option sits under a
+/// liquid glass lens, the same as the bottom bar: the finger can slide it from one option to
+/// another. With more options the row scrolls horizontally and the selected option is a raised
+/// pill of stronger glass.
 class FlowboardTabs<T> extends StatelessWidget {
   /// Creates the selector with its [options], the [selected] one, the [onSelect] callback and
   /// [labelOf], which returns the text of each option. [enabled] false ignores taps.
@@ -31,6 +35,7 @@ class FlowboardTabs<T> extends StatelessWidget {
     final GlassTokens tokens = GlassTokens.of(context);
     final List<String> labels = options.map(labelOf).toList();
     final bool fillWidth = options.length <= _maxEqualWidthOptions;
+    if (fillWidth && options.isNotEmpty) return _buildLens(context, tokens, labels);
 
     final Row row = Row(
       mainAxisSize: fillWidth ? MainAxisSize.max : MainAxisSize.min,
@@ -53,6 +58,46 @@ class FlowboardTabs<T> extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(4),
         child: fillWidth ? row : SingleChildScrollView(scrollDirection: Axis.horizontal, child: row),
+      ),
+    );
+  }
+
+  Widget _buildLens(BuildContext context, GlassTokens tokens, List<String> labels) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final bool isDark = theme.brightness == Brightness.dark;
+    final int selectedIndex = options.indexOf(selected);
+    return LiquidLensSelector(
+      count: options.length,
+      selectedIndex: selectedIndex < 0 ? 0 : selectedIndex,
+      onSelect: (int index) => onSelect(options[index]),
+      enabled: enabled,
+      height: 48,
+      padding: 4,
+      lensGap: 2,
+      growth: 0.18,
+      magnify: 0.06,
+      glow: AppearanceScope.motionOf(context),
+      accent: scheme.primary,
+      restFill: tokens.surface,
+      clearFill: isDark ? tokens.surface.withValues(alpha: 0.5) : Colors.white.withValues(alpha: 0.35),
+      labelOf: (int index) => labels[index],
+      background: DecoratedBox(
+        decoration: ShapeDecoration(color: tokens.track, shape: const StadiumBorder()),
+      ),
+      itemBuilder: (BuildContext context, int index, bool inLens) => Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(
+            labels[index],
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: inLens ? scheme.onSurface : scheme.onSurfaceVariant,
+              fontWeight: inLens ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
+        ),
       ),
     );
   }
