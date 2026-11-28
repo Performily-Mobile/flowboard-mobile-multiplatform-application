@@ -20,10 +20,10 @@ class RequestRoutes {
 
   static const String requests = AppRoutes.requests;
   static const String myRequests = AppRoutes.myRequests;
-  static const String newRequest = '/new-request';
+  static const String newRequest = AppRoutes.newRequest;
 
   /// Detail of one of the viewer's requests; receives the request identifier.
-  static const String requestDetail = '/request-detail';
+  static const String requestDetail = AppRoutes.requestDetail;
 
   /// Review of a request by its approver; receives the request identifier.
   static const String reviewRequest = AppRoutes.reviewRequest;

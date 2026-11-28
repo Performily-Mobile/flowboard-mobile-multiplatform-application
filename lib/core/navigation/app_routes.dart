@@ -31,6 +31,13 @@ class AppRoutes {
   /// Review of a pending request; receives the request identifier as the route argument.
   static const String reviewRequest = '/review-request';
 
+  /// Screens of other bounded contexts opened from the employee home; their contexts register them.
+  static const String newRequest = '/new-request';
+
+  /// Detail of one of the viewer's requests; receives the request identifier as the route argument.
+  static const String requestDetail = '/request-detail';
+  static const String myRecord = '/my-record';
+
   /// Temporary screen; receives the title as the route argument.
   static const String pendingFeature = '/pending';
 }

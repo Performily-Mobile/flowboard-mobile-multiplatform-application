@@ -24,7 +24,7 @@ class WorkspaceRoutes {
   static const String organization = AppRoutes.organization;
   static const String organizationChart = '/organization-chart';
   static const String myProfile = AppRoutes.myProfile;
-  static const String myRecord = '/my-record';
+  static const String myRecord = AppRoutes.myRecord;
 }
 
 /// Arguments of [WorkspaceRoutes.employeeDetail].
