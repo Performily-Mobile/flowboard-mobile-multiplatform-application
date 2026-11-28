@@ -3,7 +3,7 @@ enum NotificationCategory {
   /// A change in one of the employee's own requests.
   request,
 
-  /// Requests waiting for the employee's approval, when they lead a team.
+  /// Requests waiting for the employee's approval, when they lead a team, or the HR inbox.
   approval,
 
   /// A published, paid or observed payslip.

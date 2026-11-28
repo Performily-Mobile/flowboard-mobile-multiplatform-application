@@ -17,6 +17,14 @@ class PendingApprovalsNotificationTarget extends NotificationTarget {
   const PendingApprovalsNotificationTarget();
 }
 
+/// Review screen of one request of the HR inbox, where it is approved, rejected or returned.
+class ReviewRequestNotificationTarget extends NotificationTarget {
+  /// Creates the target of the request [requestId].
+  const ReviewRequestNotificationTarget(this.requestId);
+
+  final int requestId;
+}
+
 /// The Boletas tab, where the payslip [payslipId] is listed. It goes through the tab so the
 /// payslip protection (fingerprint or PIN) still applies.
 class PayslipNotificationTarget extends NotificationTarget {

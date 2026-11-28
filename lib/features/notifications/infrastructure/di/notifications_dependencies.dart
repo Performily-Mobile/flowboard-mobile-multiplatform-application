@@ -25,6 +25,7 @@ void setupNotificationsDependencies() {
           getPendingApprovals: getIt<GetPendingApprovalsUseCase>(),
           getMyPayslips: getIt<GetMyPayslipsUseCase>(),
           getMyBenefits: getIt<GetMyBenefitsUseCase>(),
+          currentEmployeeProvider: getIt<CurrentEmployeeProvider>(),
         ))
     ..registerLazySingleton<NotificationReadStore>(() => SecureNotificationReadStore(
           storage: const FlutterSecureStorage(),

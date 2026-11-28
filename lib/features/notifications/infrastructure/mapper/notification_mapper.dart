@@ -84,6 +84,43 @@ class NotificationMapper {
     ];
   }
 
+  /// Most recent requests of the HR inbox that get their own notice.
+  static const int hrInboxLimit = 5;
+
+  /// Notices of the HR inbox, which is a request-focused feed: one notice for each of the newest
+  /// pending requests, so HR opens each one straight on its review screen, plus a summary with the
+  /// total when there are more than [hrInboxLimit] (otherwise the notices already cover them all).
+  ///
+  /// [page] must be sorted from the newest, as the use case returns it for this.
+  static List<AppNotification> fromHrInbox(RequestPage page) {
+    final int total = page.totalItems;
+    if (total <= 0 || page.items.isEmpty) return const <AppNotification>[];
+    final List<Request> newest = List<Request>.of(page.items)
+      ..sort((Request a, Request b) => b.submittedAt.compareTo(a.submittedAt));
+    final List<AppNotification> result = <AppNotification>[];
+    if (total > hrInboxLimit) {
+      result.add(AppNotification(
+        id: 'review-summary-$total-${newest.first.id}',
+        category: NotificationCategory.approval,
+        title: '$total solicitudes por aprobar',
+        message: 'Aquí se muestran las $hrInboxLimit más recientes; el resto está en Solicitudes.',
+        occurredAt: newest.first.submittedAt,
+        target: const PendingApprovalsNotificationTarget(),
+      ));
+    }
+    for (final Request request in newest.take(hrInboxLimit)) {
+      result.add(AppNotification(
+        id: 'review-${request.id}',
+        category: NotificationCategory.approval,
+        title: 'Nueva solicitud por aprobar',
+        message: '${request.requesterName} envió «${request.requestTypeName}».',
+        occurredAt: request.submittedAt,
+        target: ReviewRequestNotificationTarget(request.id),
+      ));
+    }
+    return result;
+  }
+
   /// Published, paid and observed payslips.
   static List<AppNotification> fromPayslips(List<Payslip> payslips, DateTime today) {
     final DateTime since = _day(today).subtract(const Duration(days: windowDays));
