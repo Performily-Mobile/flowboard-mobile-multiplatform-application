@@ -3,6 +3,7 @@ import 'package:flowboard/core/navigation/feature_route_registry.dart';
 import 'package:flowboard/core/network/api_client.dart';
 import 'package:flowboard/features/attendance/application/usecase/get_my_attendance_use_case.dart';
 import 'package:flowboard/features/attendance/application/usecase/register_punch_use_case.dart';
+import 'package:flowboard/features/benefits/application/usecase/get_my_benefits_use_case.dart';
 import 'package:flowboard/features/benefits/application/usecase/get_my_vacation_balance_use_case.dart';
 import 'package:flowboard/features/dashboard/application/usecase/get_employee_home_use_case.dart';
 import 'package:flowboard/features/dashboard/application/usecase/get_hr_dashboard_use_case.dart';
@@ -47,6 +48,7 @@ void setupDashboardDependencies() {
           getMyVacationBalance: getIt<GetMyVacationBalanceUseCase>(),
           getMyRequests: getIt<GetMyRequestsUseCase>(),
           getMyPayslips: getIt<GetMyPayslipsUseCase>(),
+          getMyBenefits: getIt<GetMyBenefitsUseCase>(),
         ))
     ..registerLazySingleton<GetEmployeeHomeUseCase>(
         () => GetEmployeeHomeUseCase(repository: getIt<EmployeeHomeRepository>()))

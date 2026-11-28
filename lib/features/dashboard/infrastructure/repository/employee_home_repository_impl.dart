@@ -2,6 +2,7 @@ import 'package:flowboard/features/attendance/application/usecase/get_my_attenda
 import 'package:flowboard/features/attendance/application/usecase/register_punch_use_case.dart';
 import 'package:flowboard/features/attendance/domain/entity/my_attendance.dart';
 import 'package:flowboard/features/attendance/domain/valueobject/attendance_period.dart';
+import 'package:flowboard/features/benefits/application/usecase/get_my_benefits_use_case.dart';
 import 'package:flowboard/features/benefits/application/usecase/get_my_vacation_balance_use_case.dart';
 import 'package:flowboard/features/dashboard/domain/entity/employee_home.dart';
 import 'package:flowboard/features/dashboard/domain/repository/employee_home_repository.dart';
@@ -25,6 +26,7 @@ class EmployeeHomeRepositoryImpl implements EmployeeHomeRepository {
     required this.getMyVacationBalance,
     required this.getMyRequests,
     required this.getMyPayslips,
+    required this.getMyBenefits,
   });
 
   static const int _recentRequests = 3;
@@ -35,6 +37,11 @@ class EmployeeHomeRepositoryImpl implements EmployeeHomeRepository {
   final GetMyVacationBalanceUseCase getMyVacationBalance;
   final GetMyRequestsUseCase getMyRequests;
   final GetMyPayslipsUseCase getMyPayslips;
+  final GetMyBenefitsUseCase getMyBenefits;
+
+  @override
+  Future<BenefitsSummary> getBenefits(DateTime today) async =>
+      EmployeeHomeMapper.toBenefits(await getMyBenefits.execute(), today);
 
   @override
   Future<String> getFirstName() async => (await getCurrentEmployee.execute()).name.firstName;

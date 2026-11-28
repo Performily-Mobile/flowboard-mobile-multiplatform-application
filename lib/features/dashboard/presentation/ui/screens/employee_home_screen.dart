@@ -23,6 +23,7 @@ import 'package:flowboard/features/dashboard/presentation/ui/components/home_req
 import 'package:flowboard/features/dashboard/presentation/ui/components/workday_card.dart';
 import 'package:flowboard/features/dashboard/presentation/viewmodel/employee_home_view_model.dart';
 import 'package:flowboard/core/time/business_clock.dart';
+import 'package:flowboard/features/notifications/presentation/ui/components/notifications_bell.dart';
 
 /// Home of the employee: today's workday, what needs attention, the indicators of the month, the
 /// recent requests, the latest payslip and quick actions.
@@ -137,6 +138,7 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
               FlowboardTopBar(
                 title: DashboardFormatters.greeting(home?.firstName, _now),
                 subtitle: _capitalized(DashboardFormatters.dateLabel(_now)),
+                actions: const <Widget>[NotificationsBell()],
               ),
               Expanded(
                 child: state.isLoading
@@ -172,6 +174,10 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
                                       onAttendanceTap: () => _switchTab(AppRoutes.attendance),
                                       onRequestsTap: () => _switchTab(AppRoutes.requests),
                                     ),
+                                    _MonthSection(
+                                      month: home.attendance?.month,
+                                      onOpen: () => _switchTab(AppRoutes.attendance),
+                                    ),
                                     _RequestsSection(
                                       requests: home.requests,
                                       onSeeAll: () => _switchTab(AppRoutes.requests),
@@ -180,6 +186,10 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
                                     _PayslipSection(
                                       payslips: home.payslips,
                                       onOpen: () => _switchTab(AppRoutes.payslips),
+                                    ),
+                                    _BenefitsSection(
+                                      benefits: home.benefits,
+                                      onOpen: () => _push(AppRoutes.myBenefits),
                                     ),
                                     _QuickActions(
                                       onNewRequest: _newRequest,
@@ -343,6 +353,169 @@ class _RequestsSection extends StatelessWidget {
             if (i > 0) Divider(height: 1, thickness: 1, color: divider),
             HomeRequestItem(request: recent[i], onTap: () => onRequestTap(recent[i].id)),
           ],
+      ],
+    );
+  }
+}
+
+/// "Mi asistencia del mes": on time, late, absent and justified days, plus hours and overtime,
+/// as in the native app.
+class _MonthSection extends StatelessWidget {
+  const _MonthSection({required this.month, required this.onOpen});
+
+  final MonthAttendance? month;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final MonthAttendance? data = month;
+    return DashboardSectionCard(
+      title: 'Mi asistencia del mes',
+      action: 'Ver detalle',
+      onAction: onOpen,
+      children: <Widget>[
+        if (data == null)
+          const DashboardSectionMessage('No se pudo cargar tu asistencia del mes.')
+        else ...<Widget>[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s),
+            child: Row(
+              children: <Widget>[
+                _MonthStat(label: 'Puntuales', value: data.onTimeCount),
+                _MonthStat(label: 'Tardanzas', value: data.lateCount),
+                _MonthStat(label: 'Faltas', value: data.absentCount, alert: data.absentCount > 0),
+                _MonthStat(label: 'Justificadas', value: data.justifiedCount),
+              ],
+            ),
+          ),
+          Divider(height: 1, thickness: 1, color: GlassTokens.of(context).border),
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.m),
+            child: Row(
+              children: <Widget>[
+                Icon(FlowboardIcons.schedule, size: 18, color: scheme.onSurfaceVariant),
+                const SizedBox(width: AppSpacing.s),
+                Expanded(
+                  child: Text(
+                    '${HomeFormatters.hours(data.workedHours)} trabajadas',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                ),
+                Text(
+                  HomeFormatters.overtime(data.overtimeHours),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// One count of the month section; [alert] paints it in the error color.
+class _MonthStat extends StatelessWidget {
+  const _MonthStat({required this.label, required this.value, this.alert = false});
+
+  final String label;
+  final int value;
+  final bool alert;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return Expanded(
+      child: Semantics(
+        label: '$label: $value',
+        excludeSemantics: true,
+        child: Column(
+          spacing: 2,
+          children: <Widget>[
+            Text(
+              '$value',
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+                color: alert ? theme.colorScheme.error : theme.colorScheme.onSurface,
+              ),
+            ),
+            Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Mis beneficios": current and delivered benefits and the one that ends first.
+class _BenefitsSection extends StatelessWidget {
+  const _BenefitsSection({required this.benefits, required this.onOpen});
+
+  final BenefitsSummary? benefits;
+  final VoidCallback onOpen;
+
+  static const List<String> _months = <String>[
+    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    final BenefitsSummary? data = benefits;
+    final String? nextName = data?.nextExpiringName;
+    final DateTime? nextOn = data?.nextExpiringOn;
+    return DashboardSectionCard(
+      title: 'Mis beneficios',
+      action: 'Ver todos',
+      onAction: onOpen,
+      children: <Widget>[
+        if (data == null)
+          const DashboardSectionMessage('No se pudieron cargar tus beneficios.')
+        else if (data.currentCount == 0 && data.deliveredCount == 0)
+          const DashboardSectionMessage('Todavía no tienes beneficios asignados.')
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.s),
+            child: Row(
+              spacing: AppSpacing.m,
+              children: <Widget>[
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.secondaryContainer),
+                  child: Icon(FlowboardIcons.gift, size: 20, color: scheme.onSecondaryContainer),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 2,
+                    children: <Widget>[
+                      Text(
+                        '${data.currentCount} ${data.currentCount == 1 ? 'vigente' : 'vigentes'}',
+                        style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      Text(
+                        '${data.deliveredCount} ${data.deliveredCount == 1 ? 'entregado' : 'entregados'}',
+                        style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                      if (nextName != null && nextOn != null)
+                        Text(
+                          '$nextName vence el ${nextOn.day} de ${_months[nextOn.month - 1]}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

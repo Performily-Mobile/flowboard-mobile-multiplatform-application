@@ -10,6 +10,7 @@ class EmployeeHome {
     required this.vacation,
     required this.requests,
     required this.payslips,
+    this.benefits,
     required this.loadedAt,
   });
 
@@ -37,12 +38,20 @@ class EmployeeHome {
   /// Latest payslip published to the employee.
   final PayslipSummary? payslips;
 
+  /// Current and delivered benefits; null when they could not be read.
+  final BenefitsSummary? benefits;
+
   /// Moment the home was assembled.
   final DateTime loadedAt;
 
   /// True when every section failed to load, so there is nothing to show.
   bool get hasNoData =>
-      firstName == null && attendance == null && vacation == null && requests == null && payslips == null;
+      firstName == null &&
+      attendance == null &&
+      vacation == null &&
+      requests == null &&
+      payslips == null &&
+      benefits == null;
 
   /// Things that need the employee, most urgent first, up to [maxAlerts].
   ///
@@ -169,8 +178,10 @@ class MonthAttendance {
   /// Creates the totals.
   const MonthAttendance({
     required this.punctualityPercentage,
+    this.onTimeCount = 0,
     required this.lateCount,
     required this.absentCount,
+    this.justifiedCount = 0,
     required this.workedHours,
     required this.overtimeHours,
     required this.toJustify,
@@ -178,8 +189,10 @@ class MonthAttendance {
 
   /// On-time records over all records, from 0 to 100.
   final int punctualityPercentage;
+  final int onTimeCount;
   final int lateCount;
   final int absentCount;
+  final int justifiedCount;
   final double workedHours;
   final double overtimeHours;
 
@@ -293,4 +306,23 @@ class LatestPayslip {
   final int month;
   final DateTime? publishedAt;
   final HomePaymentStatus paymentStatus;
+}
+
+/// Benefits of the employee for the home card: how many are current, how many were delivered and
+/// the one that expires first.
+class BenefitsSummary {
+  /// Creates the summary.
+  const BenefitsSummary({
+    required this.currentCount,
+    required this.deliveredCount,
+    this.nextExpiringName,
+    this.nextExpiringOn,
+  });
+
+  final int currentCount;
+  final int deliveredCount;
+
+  /// Name of the current benefit that ends first; null when there is none.
+  final String? nextExpiringName;
+  final DateTime? nextExpiringOn;
 }

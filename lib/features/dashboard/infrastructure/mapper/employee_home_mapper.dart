@@ -2,6 +2,8 @@ import 'package:flowboard/features/attendance/domain/entity/attendance_record.da
 import 'package:flowboard/features/attendance/domain/entity/attendance_totals.dart';
 import 'package:flowboard/features/attendance/domain/entity/my_attendance.dart';
 import 'package:flowboard/features/attendance/domain/valueobject/punch_type.dart';
+import 'package:flowboard/features/benefits/domain/entity/benefit_assignment.dart';
+import 'package:flowboard/features/benefits/domain/entity/employee_benefits.dart';
 import 'package:flowboard/features/benefits/domain/entity/vacation_balance.dart';
 import 'package:flowboard/features/dashboard/domain/entity/employee_home.dart';
 import 'package:flowboard/features/payroll/domain/entity/payslip.dart';
@@ -34,11 +36,30 @@ class EmployeeHomeMapper {
         .length;
     return MonthAttendance(
       punctualityPercentage: totals.punctualityPercentage,
+      onTimeCount: totals.onTime,
       lateCount: totals.late,
       absentCount: totals.absent,
+      justifiedCount: totals.justified,
       workedHours: totals.workedHours,
       overtimeHours: totals.overtimeHours,
       toJustify: toJustify,
+    );
+  }
+
+  /// Benefits card of the home: current benefits still in force on [today], delivered ones and the
+  /// current one that ends first.
+  static BenefitsSummary toBenefits(EmployeeBenefits benefits, DateTime today) {
+    final DateTime day = DateTime(today.year, today.month, today.day);
+    final List<BenefitAssignment> current = benefits.current
+        .where((BenefitAssignment a) => !DateTime(a.endDate.year, a.endDate.month, a.endDate.day).isBefore(day))
+        .toList()
+      ..sort((BenefitAssignment a, BenefitAssignment b) => a.endDate.compareTo(b.endDate));
+    final BenefitAssignment? next = current.isEmpty ? null : current.first;
+    return BenefitsSummary(
+      currentCount: current.length,
+      deliveredCount: benefits.delivered.length,
+      nextExpiringName: next?.benefitTypeName,
+      nextExpiringOn: next?.endDate,
     );
   }
 

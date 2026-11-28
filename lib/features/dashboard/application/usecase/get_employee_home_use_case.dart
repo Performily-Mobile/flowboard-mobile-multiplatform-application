@@ -21,6 +21,7 @@ class GetEmployeeHomeUseCase {
     final Future<VacationSummary?> vacation = _attempt(repository.getVacation);
     final Future<MyRequestsSummary?> requests = _attempt(repository.getRequests);
     final Future<PayslipSummary?> payslips = _attempt(() => _latestPayslip(day.year));
+    final Future<BenefitsSummary?> benefits = _attempt(() => repository.getBenefits(day));
 
     return EmployeeHome(
       firstName: await firstName,
@@ -28,6 +29,7 @@ class GetEmployeeHomeUseCase {
       vacation: await vacation,
       requests: await requests,
       payslips: await payslips,
+      benefits: await benefits,
       loadedAt: BusinessClock.now(),
     );
   }

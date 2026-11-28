@@ -20,6 +20,9 @@ abstract class EmployeeHomeRepository {
   /// Newest payslip of [year], or null when the year has none.
   Future<LatestPayslip?> getLatestPayslip(int year);
 
+  /// Current and delivered benefits of the employee.
+  Future<BenefitsSummary> getBenefits(DateTime today);
+
   /// Registers the check-in or the check-out of today.
   Future<void> registerPunch(WorkdayPunch punch);
 }
