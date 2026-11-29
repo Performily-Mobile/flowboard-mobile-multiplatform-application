@@ -19,10 +19,12 @@ import 'package:flowboard/features/dashboard/presentation/ui/components/dashboar
 import 'package:flowboard/features/dashboard/presentation/ui/components/dashboard_section.dart';
 import 'package:flowboard/features/dashboard/presentation/ui/components/dashboard_skeleton.dart';
 import 'package:flowboard/features/dashboard/presentation/ui/components/request_to_attend_item.dart';
+import 'package:flowboard/features/dashboard/presentation/ui/components/today_attendance_hero.dart';
 import 'package:flowboard/features/dashboard/presentation/viewmodel/hr_dashboard_view_model.dart';
 import 'package:flowboard/features/notifications/presentation/ui/components/notifications_bell.dart';
 
-/// HR dashboard (MA-18): indicators, today's attendance per area and the oldest pending requests.
+/// HR dashboard (MA-18): today's attendance, indicators, attendance per area and the oldest
+/// pending requests.
 ///
 /// Cards that match a tab (Personal, Solicitudes) switch tabs; reports open on top of the
 /// dashboard so that "back" returns to it. Pulling down reloads the data.
@@ -104,6 +106,10 @@ class _HrDashboardScreenState extends State<HrDashboardScreen> {
                                 children: <Widget>[
                                   if (state.errorMessage != null)
                                     DashboardErrorBanner(message: state.errorMessage!, onRetry: _viewModel.refresh),
+                                  TodayAttendanceHero(
+                                    attendance: dashboard?.todayAttendance,
+                                    onTap: () => _push(AppRoutes.attendanceAreaReport),
+                                  ),
                                   if ((dashboard?.pendingRequests ?? 0) > 0)
                                     _PendingBanner(
                                       count: dashboard!.pendingRequests!,
