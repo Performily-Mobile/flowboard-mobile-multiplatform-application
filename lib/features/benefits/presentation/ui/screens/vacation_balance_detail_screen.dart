@@ -173,6 +173,8 @@ class _BalanceDetail extends StatelessWidget {
 }
 
 /// Card of the accrued, used or available days; the available ones in the primary color.
+///
+/// The label and the figure are read as one item, like the balance card of the employee.
 class _StatCard extends StatelessWidget {
   const _StatCard({required this.label, required this.value, this.highlighted = false});
 
@@ -183,21 +185,23 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    return GlassCard(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: AppSpacing.xs,
-        children: <Widget>[
-          Text(label, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          Text(
-            value,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: highlighted ? theme.colorScheme.primary : theme.colorScheme.onSurface,
+    return MergeSemantics(
+      child: GlassCard(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: AppSpacing.xs,
+          children: <Widget>[
+            Text(label, style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            Text(
+              value,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: highlighted ? theme.colorScheme.primary : theme.colorScheme.onSurface,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

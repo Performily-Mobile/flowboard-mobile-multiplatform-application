@@ -174,38 +174,49 @@ class _BalanceCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 10,
         children: <Widget>[
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            spacing: 6,
-            children: <Widget>[
-              Text(
-                BenefitsFormatters.number(balance.availableDays),
-                style: TextStyle(fontSize: 40, fontWeight: FontWeight.w600, color: scheme.primary, height: 1),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  'días disponibles',
-                  style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+          // The figures are read as one item; the button stays out so it keeps its own focus.
+          MergeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: <Widget>[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  spacing: 6,
+                  children: <Widget>[
+                    Text(
+                      BenefitsFormatters.number(balance.availableDays),
+                      style: TextStyle(fontSize: 40, fontWeight: FontWeight.w600, color: scheme.primary, height: 1),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        'días disponibles',
+                        style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          ClipRRect(
-            borderRadius: AppShapes.pill,
-            child: LinearProgressIndicator(
-              value: balance.usedRatio,
-              minHeight: 6,
-              color: scheme.primary,
-              backgroundColor: scheme.surfaceContainer,
+                ClipRRect(
+                  borderRadius: AppShapes.pill,
+                  child: LinearProgressIndicator(
+                    value: balance.usedRatio,
+                    minHeight: 6,
+                    color: scheme.primary,
+                    backgroundColor: scheme.surfaceContainer,
+                    semanticsLabel: 'Vacaciones usadas',
+                    semanticsValue: '${(balance.usedRatio * 100).round()}%',
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: <Widget>[
+                    Text('Acumulados ${BenefitsFormatters.number(balance.accruedDays)}', style: caption),
+                    Text('Usados ${BenefitsFormatters.number(balance.usedDays)}', style: caption),
+                  ],
+                ),
+              ],
             ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: <Widget>[
-              Text('Acumulados ${BenefitsFormatters.number(balance.accruedDays)}', style: caption),
-              Text('Usados ${BenefitsFormatters.number(balance.usedDays)}', style: caption),
-            ],
           ),
           FilledButton.icon(
             onPressed: onRequestVacation,

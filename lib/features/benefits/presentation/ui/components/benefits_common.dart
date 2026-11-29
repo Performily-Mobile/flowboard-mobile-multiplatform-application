@@ -102,6 +102,10 @@ class BenefitListItem extends StatelessWidget {
 }
 
 /// Banner with an icon and an optional action: offline (MA-57) or warning (MA-61).
+///
+/// It is a live region, like the banners of IAM, Payroll and Wellbeing, so screen readers announce
+/// the message when it appears or changes. It is also a semantics container, so the message keeps
+/// its own node next to the action button instead of merging with the content around the banner.
 class BenefitsBanner extends StatelessWidget {
   /// Creates the banner.
   const BenefitsBanner({
@@ -124,25 +128,29 @@ class BenefitsBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String? label = actionLabel;
-    return Container(
-      padding: const EdgeInsets.only(left: 12, right: 4, top: 4, bottom: 4),
-      decoration: BoxDecoration(color: containerColor, borderRadius: AppShapes.extraSmall),
-      child: Row(
-        spacing: AppSpacing.m,
-        children: <Widget>[
-          Icon(icon, size: 20, color: contentColor),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: contentColor)),
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.only(left: 12, right: 4, top: 4, bottom: 4),
+        decoration: BoxDecoration(color: containerColor, borderRadius: AppShapes.extraSmall),
+        child: Row(
+          spacing: AppSpacing.m,
+          children: <Widget>[
+            Icon(icon, size: 20, color: contentColor),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: contentColor)),
+              ),
             ),
-          ),
-          if (label != null)
-            TextButton(
-              onPressed: onAction,
-              child: Text(label, style: TextStyle(color: contentColor, fontWeight: FontWeight.w600)),
-            ),
-        ],
+            if (label != null)
+              TextButton(
+                onPressed: onAction,
+                child: Text(label, style: TextStyle(color: contentColor, fontWeight: FontWeight.w600)),
+              ),
+          ],
+        ),
       ),
     );
   }
