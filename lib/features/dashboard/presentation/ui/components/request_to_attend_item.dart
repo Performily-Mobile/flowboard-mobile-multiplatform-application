@@ -38,7 +38,7 @@ class RequestToAttendItem extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       request.requesterName,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
                     ),

@@ -1,24 +1,34 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flowboard/core/designsystem/theme/app_colors.dart';
 
 /// Flowboard logo: a blue rounded square with three white bars, the same drawing as the app icon.
+///
+/// [barProgress] grows each bar from its left edge, from 0 (hidden) to 1 (full length); the intro of
+/// the sign-in screen uses it to draw the bars one after another.
 class FlowboardLogo extends StatelessWidget {
-  /// Creates the logo with its [size].
-  const FlowboardLogo({super.key, this.size = 24});
+  /// Creates the logo with its [size] and, optionally, how much of each bar is drawn.
+  const FlowboardLogo({super.key, this.size = 24, this.barProgress = const <double>[1, 1, 1]});
 
   final double size;
+
+  /// Length of the top, middle and bottom bars, each between 0 and 1 (a little above 1 while it
+  /// bounces).
+  final List<double> barProgress;
 
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
-      child: CustomPaint(size: Size.square(size), painter: const _FlowboardLogoPainter()),
+      child: CustomPaint(size: Size.square(size), painter: _FlowboardLogoPainter(barProgress)),
     );
   }
 }
 
 /// Draws the logo on a 30 x 30 grid scaled to the canvas.
 class _FlowboardLogoPainter extends CustomPainter {
-  const _FlowboardLogoPainter();
+  const _FlowboardLogoPainter(this.barProgress);
+
+  final List<double> barProgress;
 
   static const List<List<double>> _bars = <List<double>>[
     <double>[7, 8.05, 15],
@@ -34,10 +44,13 @@ class _FlowboardLogoPainter extends CustomPainter {
       Paint()..color = AppColors.primary,
     );
     final Paint bar = Paint()..color = Colors.white;
-    for (final List<double> b in _bars) {
+    for (int i = 0; i < _bars.length; i++) {
+      final List<double> b = _bars[i];
+      final double progress = i < barProgress.length ? barProgress[i] : 1;
+      if (progress <= 0) continue;
       canvas.drawRRect(
         RRect.fromRectAndRadius(
-          Rect.fromLTWH(b[0] * unit, b[1] * unit, b[2] * unit, 2.3 * unit),
+          Rect.fromLTWH(b[0] * unit, b[1] * unit, b[2] * unit * progress, 2.3 * unit),
           Radius.circular(1.15 * unit),
         ),
         bar,
@@ -46,5 +59,5 @@ class _FlowboardLogoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FlowboardLogoPainter oldDelegate) => false;
+  bool shouldRepaint(_FlowboardLogoPainter oldDelegate) => !listEquals(oldDelegate.barProgress, barProgress);
 }

@@ -46,7 +46,7 @@ class AttendanceRecordCard extends StatelessWidget {
                 if (showEmployee)
                   Text(
                     AttendanceFormatters.shortName(record.displayName),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
                   ),
@@ -58,7 +58,7 @@ class AttendanceRecordCard extends StatelessWidget {
                 ),
                 Text(
                   AttendanceFormatters.punches(record),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),
@@ -405,7 +405,7 @@ class _DayRow extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       AttendanceFormatters.punches(record),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
@@ -559,13 +559,13 @@ class AttendanceEmployeeRow extends StatelessWidget {
               children: <Widget>[
                 Text(
                   AttendanceFormatters.shortName(employee.name),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
                 ),
                 Text(
                   employee.positionTitle,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                 ),
@@ -607,13 +607,13 @@ class AttendanceHoursRow extends StatelessWidget {
               children: <Widget>[
                 Text(
                   AttendanceFormatters.shortName(row.employee.name),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
                 ),
                 Text(
                   row.employee.positionTitle,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),

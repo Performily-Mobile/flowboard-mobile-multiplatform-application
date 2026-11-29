@@ -197,9 +197,10 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
                     ],
                     OutlinedButton.icon(
                       onPressed: state.isSigningOut ? null : () => _viewModel.openDialog(AccountDialog.signOut),
+                      // Same look as the "Cancelar" buttons; only the text keeps the error color.
                       style: OutlinedButton.styleFrom(
                         foregroundColor: scheme.error,
-                        side: BorderSide(color: scheme.error),
+                        minimumSize: const Size.fromHeight(52),
                       ),
                       icon: state.isSigningOut ? const IamButtonProgress() : const Icon(Icons.logout),
                       label: const Text('Cerrar sesión'),

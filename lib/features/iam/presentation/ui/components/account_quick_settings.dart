@@ -137,12 +137,13 @@ class _AccountQuickSettingsState extends State<AccountQuickSettings> {
             ),
             if (errorMessage != null) IamBanner(text: errorMessage),
             const SizedBox(height: AppSpacing.s),
+            // Same look as the "Cancelar" buttons (edge and fill of the cards); only the text and
+            // icon keep the error color, to mark that it ends the session.
             OutlinedButton.icon(
               onPressed: state.isSigningOut ? null : () => _viewModel.openDialog(AccountDialog.signOut),
               style: OutlinedButton.styleFrom(
                 foregroundColor: scheme.error,
-                side: BorderSide(color: scheme.error),
-                minimumSize: const Size.fromHeight(48),
+                minimumSize: const Size.fromHeight(52),
               ),
               icon: state.isSigningOut ? const IamButtonProgress() : const Icon(Icons.logout),
               label: const Text('Cerrar sesión'),

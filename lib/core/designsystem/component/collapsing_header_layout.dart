@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flowboard/core/designsystem/appearance/app_background.dart';
 import 'package:flowboard/core/designsystem/appearance/living_background_clock.dart';
@@ -7,10 +9,11 @@ import 'package:flowboard/core/designsystem/theme/app_glass.dart';
 /// Layout whose header (search box, filters, tabs) slides away while the list scrolls down and
 /// comes back as soon as the user scrolls up, like the search bar of Gmail.
 ///
-/// The header is a blurred glass strip, so the list can be seen moving behind it. Over a flat
-/// background it also gets a veil of the background color; over a background with lights (a
-/// different one, or the classic with motion effects on) the veil is left almost clear, because
-/// a flat color would show as a band against those lights. The content
+/// While the list is at the top the header is fully clear, so it does not draw a band under the
+/// title. As soon as content scrolls under it, it fades into a blurred glass strip (like the bars
+/// of iOS), so the list stays readable behind it. Over a flat background the glass also gets a
+/// veil of the background color; over a background with lights the veil is left almost clear,
+/// because a flat color would show as a band against those lights. The content
 /// must be scrollable (usually a [ListView]) and must apply the padding given by
 /// [contentBuilder] so its first item starts below the header.
 class CollapsingHeaderLayout extends StatefulWidget {
@@ -43,6 +46,7 @@ class _CollapsingHeaderLayoutState extends State<CollapsingHeaderLayout> {
   double _offset = 0;
   double _height = 0;
   bool _headerVisible = true;
+  bool _scrolledUnder = false;
 
   @override
   void didUpdateWidget(CollapsingHeaderLayout oldWidget) {
@@ -57,6 +61,10 @@ class _CollapsingHeaderLayoutState extends State<CollapsingHeaderLayout> {
   }
 
   bool _onScroll(ScrollNotification notification) {
+    if (notification.depth == 0 && notification.metrics.axis == Axis.vertical) {
+      final bool under = notification.metrics.extentBefore > 0.5;
+      if (under != _scrolledUnder) setState(() => _scrolledUnder = under);
+    }
     if (notification is ScrollUpdateNotification &&
         notification.depth == 0 &&
         notification.metrics.axis == Axis.vertical) {
@@ -107,12 +115,26 @@ class _CollapsingHeaderLayoutState extends State<CollapsingHeaderLayout> {
                 offset: Offset(0, _offset),
                 child: ClipRect(
                   key: _headerKey,
-                  child: BackdropFilter(
-                    filter: tokens.backdrop,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(color: veil),
-                      child: widget.header,
-                    ),
+                  child: TweenAnimationBuilder<double>(
+                    // With more contrast the header keeps its opaque veil, as before.
+                    tween: Tween<double>(end: _scrolledUnder || tokens.blurSigma == 0 ? 1 : 0),
+                    // Without animations (reduced motion) the glass just appears.
+                    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
+                    curve: Curves.easeOut,
+                    child: widget.header,
+                    builder: (BuildContext context, double t, Widget? header) {
+                      final double sigma = tokens.blurSigma * t;
+                      // The filter stays in the tree (only disabled) so the header, which may
+                      // hold a focused search field, is never rebuilt from scratch.
+                      return BackdropFilter(
+                        enabled: sigma > 0,
+                        filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(color: veil.withValues(alpha: veil.a * t)),
+                          child: header,
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
