@@ -23,13 +23,63 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStateMixin {
   late final LoginViewModel _viewModel = getIt<LoginViewModel>();
+
+  /// True once the intro played in this run of the app; signing out later shows the form at once.
+  static bool _introShown = false;
+
+  late final AnimationController _intro = AnimationController(vsync: this, duration: _IntroTimeline.duration);
+  final GlobalKey _brandKey = GlobalKey();
+  bool _playIntro = false;
+  Offset _introOffset = Offset.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_introShown) {
+      _intro.value = 1;
+    } else {
+      _introShown = true;
+      _playIntro = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _startIntro());
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) && _intro.value < 1) {
+      _intro.stop();
+      _intro.value = 1;
+    }
+  }
 
   @override
   void dispose() {
+    _intro.dispose();
     _viewModel.dispose();
     super.dispose();
+  }
+
+  /// Measures how far the logo is from the center of the screen, so it starts there alone, and
+  /// plays the intro.
+  void _startIntro() {
+    if (!mounted) return;
+    final RenderObject? object = _brandKey.currentContext?.findRenderObject();
+    if (object is! RenderBox || !object.hasSize) {
+      _intro.value = 1;
+      return;
+    }
+    final Offset brandCenter = object.localToGlobal(object.size.center(Offset.zero));
+    final Offset screenCenter = MediaQuery.sizeOf(context).center(Offset.zero);
+    setState(() => _introOffset = screenCenter - brandCenter);
+    _intro.forward();
+  }
+
+  /// A tap while the logo is alone jumps to the moment it moves up.
+  void _skipIntro() {
+    if (_intro.value < _IntroTimeline.travelStart) _intro.forward(from: _IntroTimeline.travelStart);
   }
 
   void _submit() {
@@ -67,12 +117,26 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Scaffold(
             body: state.isRecoveryVisible
                 ? _RecoveryPage(onBack: _viewModel.hideRecovery)
-                : _LoginForm(
-                    state: state,
-                    viewModel: _viewModel,
-                    onSubmit: _submit,
-                    onLanguage: _openLanguageInfo,
-                    onLegal: () => Navigator.of(context).pushNamed(IamRoutes.legal),
+                : AnimatedBuilder(
+                    animation: _intro,
+                    child: _LoginForm(
+                      state: state,
+                      viewModel: _viewModel,
+                      onSubmit: _submit,
+                      onLanguage: _openLanguageInfo,
+                      onLegal: () => Navigator.of(context).pushNamed(IamRoutes.legal),
+                      intro: _playIntro ? _intro : null,
+                      introOffset: _introOffset,
+                      brandKey: _brandKey,
+                    ),
+                    builder: (BuildContext context, Widget? child) {
+                      final bool splash = _intro.value < _IntroTimeline.travelStart;
+                      return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: splash ? _skipIntro : null,
+                        child: IgnorePointer(ignoring: splash, child: child),
+                      );
+                    },
                   ),
           ),
         );
@@ -95,6 +159,9 @@ class _LoginForm extends StatelessWidget {
     required this.onSubmit,
     required this.onLanguage,
     required this.onLegal,
+    required this.brandKey,
+    this.intro,
+    this.introOffset = Offset.zero,
   });
 
   final LoginUiState state;
@@ -102,6 +169,15 @@ class _LoginForm extends StatelessWidget {
   final VoidCallback onSubmit;
   final VoidCallback onLanguage;
   final VoidCallback onLegal;
+
+  /// Key of the logo, used to measure where it rests.
+  final GlobalKey brandKey;
+
+  /// Progress of the opening intro, or null when the form shows without it.
+  final Animation<double>? intro;
+
+  /// Distance from the resting logo to the center of the screen, where the intro starts.
+  final Offset introOffset;
 
   static const double _maxWidth = 420;
   static const double _controlHeight = 56;
@@ -153,116 +229,152 @@ class _LoginForm extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       const SizedBox(height: AppSpacing.xxl),
-                      const _BrandMark(),
+                      _BrandMark(key: brandKey, intro: intro, introOffset: introOffset),
                       const SizedBox(height: AppSpacing.xl),
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          'Iniciar sesión',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
+                      _IntroReveal(
+                        animation: intro,
+                        index: 0,
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            'Iniciar sesión',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
+                          ),
                         ),
                       ),
                       const SizedBox(height: AppSpacing.s),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-                        child: Text(
-                          'Ingresa con el correo y la contraseña que te envió Recursos Humanos.',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                      _IntroReveal(
+                        animation: intro,
+                        index: 1,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                          child: Text(
+                            'Ingresa con el correo y la contraseña que te envió Recursos Humanos.',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                          ),
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xxl),
                       if (errorMessage != null) ...<Widget>[
-                        IamBanner(text: errorMessage),
+                        _IntroReveal(animation: intro, index: 2, child: IamBanner(text: errorMessage)),
                         const SizedBox(height: AppSpacing.l),
                       ],
                       if (state.isBiometricEnabled && state.isBiometricAvailable) ...<Widget>[
-                        _BiometricButton(
-                          height: _controlHeight,
-                          enabled: state.canUseBiometric,
-                          onPressed: viewModel.submitBiometric,
+                        _IntroReveal(
+                          animation: intro,
+                          index: 2,
+                          child: _BiometricButton(
+                            height: _controlHeight,
+                            enabled: state.canUseBiometric,
+                            onPressed: viewModel.submitBiometric,
+                          ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
-                          child: Row(
-                            spacing: AppSpacing.m,
-                            children: <Widget>[
-                              const Expanded(child: Divider()),
-                              Text('o con tu contraseña', style: theme.textTheme.bodySmall?.copyWith(color: muted)),
-                              const Expanded(child: Divider()),
-                            ],
+                        _IntroReveal(
+                          animation: intro,
+                          index: 2,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
+                            child: Row(
+                              spacing: AppSpacing.m,
+                              children: <Widget>[
+                                const Expanded(child: Divider()),
+                                Text('o con tu contraseña', style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+                                const Expanded(child: Divider()),
+                              ],
+                            ),
                           ),
                         ),
                       ],
-                      Theme(
-                        data: _fieldTheme(theme),
-                        child: AutofillGroup(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            spacing: AppSpacing.m,
-                            children: <Widget>[
-                              IamTextField(
-                                label: 'Correo corporativo',
-                                value: state.username,
-                                onValueChange: viewModel.onUsernameChange,
-                                icon: FlowboardIcons.person,
-                                keyboardType: TextInputType.emailAddress,
-                                autofillHints: const <String>[AutofillHints.username, AutofillHints.email],
-                                textInputAction: TextInputAction.next,
-                                enabled: !state.isSubmitting,
-                              ),
-                              IamPasswordField(
-                                label: 'Contraseña',
-                                value: state.password,
-                                onValueChange: viewModel.onPasswordChange,
-                                isVisible: state.isPasswordVisible,
-                                onToggleVisibility: viewModel.togglePasswordVisibility,
-                                autofillHints: const <String>[AutofillHints.password],
-                                textInputAction: TextInputAction.done,
-                                onSubmitted: (_) => onSubmit(),
-                                enabled: !state.isSubmitting,
-                              ),
-                            ],
+                      _IntroReveal(
+                        animation: intro,
+                        index: 2,
+                        child: Theme(
+                          data: _fieldTheme(theme),
+                          child: AutofillGroup(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: AppSpacing.m,
+                              children: <Widget>[
+                                IamTextField(
+                                  label: 'Correo corporativo',
+                                  value: state.username,
+                                  onValueChange: viewModel.onUsernameChange,
+                                  icon: FlowboardIcons.person,
+                                  keyboardType: TextInputType.emailAddress,
+                                  autofillHints: const <String>[AutofillHints.username, AutofillHints.email],
+                                  textInputAction: TextInputAction.next,
+                                  enabled: !state.isSubmitting,
+                                ),
+                                IamPasswordField(
+                                  label: 'Contraseña',
+                                  value: state.password,
+                                  onValueChange: viewModel.onPasswordChange,
+                                  isVisible: state.isPasswordVisible,
+                                  onToggleVisibility: viewModel.togglePasswordVisibility,
+                                  autofillHints: const <String>[AutofillHints.password],
+                                  textInputAction: TextInputAction.done,
+                                  onSubmitted: (_) => onSubmit(),
+                                  enabled: !state.isSubmitting,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
                       if (state.canOfferBiometric) ...<Widget>[
                         const SizedBox(height: AppSpacing.m),
-                        _EnableBiometricTile(
-                          value: state.enableBiometric,
-                          enabled: !state.isSubmitting,
-                          onChanged: viewModel.toggleEnableBiometric,
+                        _IntroReveal(
+                          animation: intro,
+                          index: 3,
+                          child: _EnableBiometricTile(
+                            value: state.enableBiometric,
+                            enabled: !state.isSubmitting,
+                            onChanged: viewModel.toggleEnableBiometric,
+                          ),
                         ),
                       ],
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: state.isSubmitting ? null : viewModel.showRecovery,
-                          style: TextButton.styleFrom(foregroundColor: muted),
-                          child: const Text('¿Olvidaste tu contraseña?'),
+                      _IntroReveal(
+                        animation: intro,
+                        index: 3,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: state.isSubmitting ? null : viewModel.showRecovery,
+                            style: TextButton.styleFrom(foregroundColor: muted),
+                            child: const Text('¿Olvidaste tu contraseña?'),
+                          ),
                         ),
                       ),
                       const SizedBox(height: AppSpacing.m),
-                      _PrimaryPillButton(
-                        height: _controlHeight,
-                        enabled: state.canSubmit,
-                        isLoading: state.isSubmitting,
-                        secondary: state.isBiometricEnabled && state.isBiometricAvailable,
-                        onPressed: onSubmit,
+                      _IntroReveal(
+                        animation: intro,
+                        index: 4,
+                        child: _PrimaryPillButton(
+                          height: _controlHeight,
+                          enabled: state.canSubmit,
+                          isLoading: state.isSubmitting,
+                          secondary: state.isBiometricEnabled && state.isBiometricAvailable,
+                          onPressed: onSubmit,
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.xxl + AppSpacing.l),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: <Widget>[
-                          TextButton(
-                            onPressed: onLanguage,
-                            style: TextButton.styleFrom(foregroundColor: muted),
-                            child: const Text('Español'),
-                          ),
-                          Text('·', style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
-                          TextButton(onPressed: onLegal, child: const Text('Términos y privacidad')),
-                        ],
+                      _IntroReveal(
+                        animation: intro,
+                        index: 5,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: <Widget>[
+                            TextButton(
+                              onPressed: onLanguage,
+                              style: TextButton.styleFrom(foregroundColor: muted),
+                              child: const Text('Español'),
+                            ),
+                            Text('·', style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+                            TextButton(onPressed: onLegal, child: const Text('Términos y privacidad')),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.l),
                     ],
@@ -277,29 +389,153 @@ class _LoginForm extends StatelessWidget {
   }
 }
 
+/// Timing of the opening intro, 2.45 s in all: the logo appears alone in the center, its three bars
+/// grow in order, the soft circle lights up, the logo moves up to its place and then the rest of
+/// the form comes in, one block after another.
+abstract final class _IntroTimeline {
+  static const Duration duration = Duration(milliseconds: 2450);
+  static const double _total = 2450;
+
+  /// Smooth deceleration used for arrivals.
+  static const Cubic _arrive = Cubic(0.2, 0.8, 0.2, 1);
+
+  /// The blue square fades and scales in.
+  static const Interval tile = Interval(0, 360 / _total, curve: _arrive);
+
+  /// The soft circle behind the logo lights up once the bars are drawn.
+  static const Interval halo = Interval(900 / _total, 1420 / _total, curve: Curves.easeOutCubic);
+
+  /// Moment the logo leaves the center.
+  static const double travelStart = 1550 / _total;
+
+  /// The logo moves from the center to its place above the title.
+  static const Interval travel = Interval(travelStart, 2200 / _total, curve: _arrive);
+
+  /// Bar [index] (0 is the top one) grows from the left, 120 ms after the previous one, with a
+  /// light bounce.
+  static Interval bar(int index) {
+    final double start = 380 + 120.0 * index;
+    return Interval(start / _total, (start + 420) / _total, curve: Curves.easeOutBack);
+  }
+
+  /// Block [index] of the form rises in, 50 ms after the previous one, once the logo is moving.
+  static Interval reveal(int index) {
+    final double start = 1730 + 50.0 * index;
+    return Interval(start / _total, (start + 420) / _total, curve: _arrive);
+  }
+}
+
+/// Fades [child] in while it rises 14 dp, at its turn [index] of the intro; without [animation] it
+/// shows [child] as it is.
+class _IntroReveal extends StatelessWidget {
+  const _IntroReveal({required this.animation, required this.index, required this.child});
+
+  final Animation<double>? animation;
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final Animation<double>? progress = animation;
+    if (progress == null) return child;
+    final Interval interval = _IntroTimeline.reveal(index);
+    return AnimatedBuilder(
+      animation: progress,
+      child: child,
+      builder: (BuildContext context, Widget? child) {
+        final double t = interval.transform(progress.value);
+        if (t >= 1) return child!;
+        return Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Transform.translate(offset: Offset(0, 14 * (1 - t)), child: child),
+        );
+      },
+    );
+  }
+}
+
 /// Logo of the app inside a soft tinted circle, as in the guide; the logo keeps its own drawing.
+///
+/// With [intro], the logo starts alone in the center of the screen ([introOffset] away from its
+/// place) and 1.4 times larger, draws its bars one by one, and then moves up and shrinks to rest
+/// above the title.
 class _BrandMark extends StatelessWidget {
-  const _BrandMark();
+  const _BrandMark({super.key, this.intro, this.introOffset = Offset.zero});
+
+  final Animation<double>? intro;
+  final Offset introOffset;
+
+  static const double _circleSize = 96;
+  static const double _logoSize = 48;
+  static const double _splashScale = 1.4;
 
   @override
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final Color circleColor = scheme.brightness == Brightness.dark
+        ? scheme.primaryContainer.withValues(alpha: 0.35)
+        : AppColors.primaryContainer;
+    final Animation<double>? progress = intro;
     return Semantics(
       label: 'Flowboard',
       image: true,
       child: Center(
-        child: Container(
-          width: 96,
-          height: 96,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: scheme.brightness == Brightness.dark
-                ? scheme.primaryContainer.withValues(alpha: 0.35)
-                : AppColors.primaryContainer,
-          ),
-          child: const FlowboardLogo(size: 48),
-        ),
+        child: progress == null
+            ? Container(
+                width: _circleSize,
+                height: _circleSize,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: circleColor),
+                child: const FlowboardLogo(size: _logoSize),
+              )
+            : AnimatedBuilder(
+                animation: progress,
+                builder: (BuildContext context, Widget? child) {
+                  final double v = progress.value;
+                  final double tile = _IntroTimeline.tile.transform(v);
+                  final double halo = _IntroTimeline.halo.transform(v);
+                  final double travel = _IntroTimeline.travel.transform(v);
+                  final double scale = _splashScale - (_splashScale - 1) * travel;
+                  return Transform.translate(
+                    offset: introOffset * (1 - travel),
+                    child: Transform.scale(
+                      scale: scale,
+                      child: SizedBox.square(
+                        dimension: _circleSize,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: <Widget>[
+                            Opacity(
+                              opacity: halo.clamp(0.0, 1.0),
+                              child: Transform.scale(
+                                scale: 0.55 + 0.45 * halo,
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(shape: BoxShape.circle, color: circleColor),
+                                  child: const SizedBox.expand(),
+                                ),
+                              ),
+                            ),
+                            Opacity(
+                              opacity: tile.clamp(0.0, 1.0),
+                              child: Transform.scale(
+                                scale: 0.82 + 0.18 * tile,
+                                child: FlowboardLogo(
+                                  size: _logoSize,
+                                  barProgress: <double>[
+                                    _IntroTimeline.bar(0).transform(v),
+                                    _IntroTimeline.bar(1).transform(v),
+                                    _IntroTimeline.bar(2).transform(v),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
       ),
     );
   }
