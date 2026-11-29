@@ -30,6 +30,13 @@ class FlowboardTabs<T> extends StatelessWidget {
 
   static const int _maxEqualWidthOptions = 3;
 
+  /// Track behind the options: a light shade of whatever is behind it, so it takes the color of
+  /// the chosen background and palette instead of a fixed gray. With more contrast it stays solid.
+  static Color _track(BuildContext context, GlassTokens tokens) {
+    if (MediaQuery.highContrastOf(context)) return tokens.track;
+    return Theme.of(context).brightness == Brightness.dark ? const Color(0x59000000) : const Color(0x12101828);
+  }
+
   @override
   Widget build(BuildContext context) {
     final GlassTokens tokens = GlassTokens.of(context);
@@ -52,7 +59,7 @@ class FlowboardTabs<T> extends StatelessWidget {
 
     return DecoratedBox(
       decoration: ShapeDecoration(
-        color: tokens.track,
+        color: _track(context, tokens),
         shape: const StadiumBorder(),
       ),
       child: Padding(
@@ -83,7 +90,7 @@ class FlowboardTabs<T> extends StatelessWidget {
       clearFill: isDark ? tokens.surface.withValues(alpha: 0.5) : Colors.white.withValues(alpha: 0.35),
       labelOf: (int index) => labels[index],
       background: DecoratedBox(
-        decoration: ShapeDecoration(color: tokens.track, shape: const StadiumBorder()),
+        decoration: ShapeDecoration(color: _track(context, tokens), shape: const StadiumBorder()),
       ),
       itemBuilder: (BuildContext context, int index, bool inLens) => Center(
         child: Padding(
