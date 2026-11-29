@@ -15,12 +15,11 @@ class VacationBalanceRepositoryImpl implements VacationBalanceRepository {
   final VacationBalanceService service;
   final VacationBalanceCache cache;
 
-  static final RegExp _httpErrorMessage = RegExp(r'^Error \d+$');
-
   /// Loads the balance of the signed-in employee.
   ///
-  /// The local copy is saved only when the answer could be mapped. When there is no connection (or
-  /// the server does not answer) the last saved copy is returned; otherwise the error is rethrown.
+  /// The local copy is saved only when the answer could be mapped. When the server cannot be
+  /// reached (no connection or timeout) the last saved copy is returned; any answer of the server,
+  /// such as a 4xx or a 500, is rethrown so it is never hidden behind old data.
   @override
   Future<SyncedVacationBalance> getMyBalance(int employeeId) async {
     final VacationBalanceDto dto;
@@ -71,10 +70,10 @@ class VacationBalanceRepositoryImpl implements VacationBalanceRepository {
 
   /// Tells whether [error] is a connectivity problem.
   ///
-  /// Backend errors carry a code; network errors do not. An answer that does not come from the
-  /// backend (such as "Error 502" from a proxy) has no code either, but the server did answer, so it
-  /// is not treated as a lack of connection.
+  /// Same rule as the other bounded contexts: only a failure without an HTTP status and without a
+  /// backend code means the server could not be reached. Any answer of the server carries its
+  /// status, even when its body has no code or message.
   bool _isConnectionProblem(Object error) {
-    return error is ApiException && error.code == null && !_httpErrorMessage.hasMatch(error.message);
+    return error is ApiException && error.statusCode == null && error.code == null;
   }
 }
