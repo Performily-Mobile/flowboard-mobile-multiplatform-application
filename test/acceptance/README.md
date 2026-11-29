@@ -13,6 +13,8 @@ before calling the API (for example, the 500 characters limit of a rejection rea
 - `@api`: the rule is checked by the RESTful API (`flowboard-mobile-service`), because the app does
   not have the data to decide it (for example, a duplicated name or a request assigned to another
   approver).
+- `@app @api`: the app checks part of the rule and the API checks the rest (for example, the app
+  sends the termination and the API publishes the event that disables the account).
 
 ## How they are used
 
