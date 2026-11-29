@@ -1,3 +1,4 @@
+import 'package:flowboard/core/time/business_clock.dart';
 import 'package:flowboard/core/viewmodel/view_model.dart';
 import 'package:flowboard/features/benefits/application/usecase/change_benefit_type_status_use_case.dart';
 import 'package:flowboard/features/benefits/application/usecase/create_benefit_type_use_case.dart';
@@ -186,8 +187,7 @@ class BenefitsAdminViewModel extends ViewModel<BenefitsAdminUiState> {
   /// has not started yet no valid date exists and a snackbar explains it instead.
   void showDeliveryDialog(BenefitAssignment assignment) {
     if (!assignment.canBeDelivered) return;
-    final DateTime now = DateTime.now();
-    final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime today = BusinessClock.today();
     if (assignment.startDate.isAfter(today)) {
       update((BenefitsAdminUiState s) => s.copyWith(
             snackbarMessage: 'La vigencia de este beneficio empieza el ${BenefitsFormatters.date(assignment.startDate)}. '

@@ -1,4 +1,5 @@
 import 'package:flowboard/core/session/current_employee_provider.dart';
+import 'package:flowboard/core/time/business_clock.dart';
 import 'package:flowboard/features/benefits/domain/entity/benefit_assignment.dart';
 import 'package:flowboard/features/benefits/domain/repository/benefit_assignment_repository.dart';
 
@@ -14,8 +15,10 @@ class RegisterDeliveryUseCase {
   final CurrentEmployeeProvider currentEmployeeProvider;
 
   /// Registers the delivery; throws [StateError] or [ArgumentError] when a rule fails.
+  ///
+  /// "Today" is the day in Lima, because the backend rejects future dates with its own clock.
   Future<BenefitAssignment> execute(BenefitAssignment assignment, DateTime deliveredOn, String? notes, {DateTime? today}) {
-    final DateTime now = today ?? DateTime.now();
+    final DateTime now = today ?? BusinessClock.today();
     final DateTime currentDay = DateTime(now.year, now.month, now.day);
     if (!assignment.canBeDelivered) throw StateError('Este beneficio ya fue entregado o anulado.');
     if (deliveredOn.isAfter(currentDay)) throw ArgumentError('La fecha de entrega no puede ser futura.');

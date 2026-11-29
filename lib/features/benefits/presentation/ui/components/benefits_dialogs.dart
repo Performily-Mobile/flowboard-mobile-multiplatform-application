@@ -3,6 +3,7 @@ import 'package:flowboard/core/designsystem/component/flowboard_sheet_header.dar
 import 'package:flowboard/core/designsystem/component/glass_dialog.dart';
 import 'package:flowboard/core/designsystem/icon/flowboard_icons.dart';
 import 'package:flowboard/core/designsystem/theme/app_spacing.dart';
+import 'package:flowboard/core/time/business_clock.dart';
 import 'package:flowboard/features/benefits/domain/entity/benefit_assignment.dart';
 import 'package:flowboard/features/benefits/domain/entity/benefit_type.dart';
 import 'package:flowboard/features/benefits/domain/valueobject/adjustment_operation.dart';
@@ -126,7 +127,7 @@ class RegisterDeliveryDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final BenefitAssignment assignment = form.assignment;
-    final DateTime now = DateTime.now();
+    final DateTime today = BusinessClock.today();
     final String? error = form.error;
     return GlassDialog(
       title: 'Registrar entrega',
@@ -145,7 +146,7 @@ class RegisterDeliveryDialog extends StatelessWidget {
             value: form.deliveredOn,
             onValueChange: onDateChange,
             firstDate: assignment.startDate,
-            lastDate: DateTime(now.year, now.month, now.day),
+            lastDate: today,
           ),
           BenefitsTextField(label: 'Observaciones (opcional)', value: form.notes, onValueChange: onNotesChange),
           if (error != null) Text(error, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error)),

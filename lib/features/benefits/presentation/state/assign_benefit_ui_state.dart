@@ -1,3 +1,4 @@
+import 'package:flowboard/core/time/business_clock.dart';
 import 'package:flowboard/features/benefits/domain/entity/area_assignment_preview.dart';
 import 'package:flowboard/features/benefits/domain/entity/benefit_type.dart';
 import 'package:flowboard/features/benefits/domain/entity/directory_entries.dart';
@@ -41,9 +42,9 @@ class AssignBenefitUiState {
     this.resultMessage,
   });
 
-  /// Initial state with the current month as the validity period.
+  /// Initial state with the current month in Lima as the validity period.
   factory AssignBenefitUiState.initial({DateTime? today}) {
-    final DateTime now = today ?? DateTime.now();
+    final DateTime now = today ?? BusinessClock.today();
     return AssignBenefitUiState(
       startDate: DateTime(now.year, now.month, 1),
       endDate: DateTime(now.year, now.month + 1, 0),

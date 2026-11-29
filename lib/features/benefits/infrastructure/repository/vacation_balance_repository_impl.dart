@@ -1,4 +1,5 @@
 import 'package:flowboard/core/network/api_exception.dart';
+import 'package:flowboard/core/time/business_clock.dart';
 import 'package:flowboard/features/benefits/domain/entity/vacation_balance.dart';
 import 'package:flowboard/features/benefits/domain/repository/vacation_balance_repository.dart';
 import 'package:flowboard/features/benefits/domain/valueobject/adjustment_operation.dart';
@@ -34,7 +35,8 @@ class VacationBalanceRepositoryImpl implements VacationBalanceRepository {
         fromCache: true,
       );
     }
-    final DateTime now = DateTime.now();
+    // Sync time in Lima, like the rest of the dates of the app.
+    final DateTime now = BusinessClock.now();
     final VacationBalance balance = VacationBalanceMapper.toDomain(dto);
     try {
       await cache.save(employeeId, dto, now);
