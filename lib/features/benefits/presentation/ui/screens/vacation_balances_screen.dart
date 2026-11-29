@@ -51,11 +51,13 @@ class _VacationBalancesScreenState extends State<VacationBalancesScreen> {
         if (state.isLoading) {
           content = const SkeletonList();
         } else if (error != null && state.balances.isEmpty) {
-          content = BenefitsMessageState(
-            title: 'No se pudieron cargar los saldos',
-            message: error,
-            actionLabel: 'Reintentar',
-            onAction: _viewModel.load,
+          content = BenefitsScrollableMessage(
+            child: BenefitsMessageState(
+              title: 'No se pudieron cargar los saldos',
+              message: error,
+              actionLabel: 'Reintentar',
+              onAction: _viewModel.load,
+            ),
           );
         } else {
           content = _BalancesList(state: state, onRetry: _viewModel.load, onBalanceTap: _openBalance);
@@ -75,7 +77,7 @@ class _VacationBalancesScreenState extends State<VacationBalancesScreen> {
                   placeholder: 'Buscar por nombre o área',
                 ),
               ),
-              Expanded(child: content),
+              Expanded(child: RefreshIndicator(onRefresh: _viewModel.load, child: content)),
             ],
           ),
         );
@@ -97,6 +99,7 @@ class _BalancesList extends StatelessWidget {
     final String? error = state.errorMessage;
     final List<VacationBalance> balances = state.filtered;
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
         AppSpacing.screenHorizontal,
         0,

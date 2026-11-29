@@ -217,6 +217,26 @@ class BenefitsMessageState extends StatelessWidget {
   }
 }
 
+/// Empty or error [BenefitsMessageState] inside a list that always scrolls.
+///
+/// A [RefreshIndicator] only reacts to scrollable content, so this keeps pull to refresh working
+/// when the screen shows a message instead of a list.
+class BenefitsScrollableMessage extends StatelessWidget {
+  /// Creates the scrollable wrapper of [child].
+  const BenefitsScrollableMessage({super.key, required this.child});
+
+  final BenefitsMessageState child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.only(bottom: AppSpacing.xl + MediaQuery.paddingOf(context).bottom),
+      children: <Widget>[child],
+    );
+  }
+}
+
 /// Small progress indicator shown inside a button while its action runs.
 class BenefitsButtonProgress extends StatelessWidget {
   /// Creates the indicator.

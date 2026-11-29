@@ -41,6 +41,27 @@ class VacationBalanceDetailViewModel extends ViewModel<VacationBalanceDetailUiSt
     load(employeeId);
   }
 
+  /// Reloads the balance with pull to refresh.
+  ///
+  /// The balance on screen stays visible while it loads and a failure is reported with a snackbar;
+  /// without a balance on screen it behaves like [retry].
+  Future<void> refresh() async {
+    final int? employeeId = state.employeeId;
+    if (employeeId == null) return;
+    if (state.balance == null) {
+      update((VacationBalanceDetailUiState s) => s.copyWith(employeeId: null));
+      return load(employeeId);
+    }
+    try {
+      final VacationBalance balance = await getVacationBalance.execute(employeeId);
+      update((VacationBalanceDetailUiState s) => s.copyWith(balance: balance, errorMessage: null));
+    } catch (error) {
+      update((VacationBalanceDetailUiState s) => s.copyWith(
+            snackbarMessage: benefitsMessage(error, BenefitsAction.load, 'No se pudo actualizar el saldo.'),
+          ));
+    }
+  }
+
   /// Opens an empty adjustment form.
   void showAdjustSheet() => update((VacationBalanceDetailUiState s) =>
       s.copyWith(isAdjustSheetVisible: true, adjustmentForm: const AdjustmentForm()));

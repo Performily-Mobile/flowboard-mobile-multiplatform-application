@@ -12,11 +12,11 @@ class MyBenefitsUiState {
   final String? errorMessage;
   final int selectedTab;
 
-  /// Number of current benefits, shown in the tab.
-  int get currentCount => benefits?.current.length ?? 0;
+  /// Number of current benefits shown in the tab, or null until the benefits are loaded.
+  int? get currentCount => benefits?.current.length;
 
-  /// Number of delivered benefits, shown in the tab.
-  int get deliveredCount => benefits?.delivered.length ?? 0;
+  /// Number of delivered benefits shown in the tab, or null until the benefits are loaded.
+  int? get deliveredCount => benefits?.delivered.length;
 
   /// Copy with the given values replaced.
   MyBenefitsUiState copyWith({bool? isLoading, Object? benefits = _keep, Object? errorMessage = _keep, int? selectedTab}) {

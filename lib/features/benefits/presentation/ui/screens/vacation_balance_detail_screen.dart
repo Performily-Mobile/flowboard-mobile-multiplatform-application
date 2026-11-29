@@ -89,11 +89,13 @@ class _VacationBalanceDetailScreenState extends State<VacationBalanceDetailScree
         if (state.isLoading) {
           content = const SkeletonList(showAvatar: false);
         } else if (balance == null) {
-          content = BenefitsMessageState(
-            title: 'No se pudo cargar el saldo',
-            message: state.errorMessage ?? 'Inténtalo nuevamente.',
-            actionLabel: 'Reintentar',
-            onAction: _viewModel.retry,
+          content = BenefitsScrollableMessage(
+            child: BenefitsMessageState(
+              title: 'No se pudo cargar el saldo',
+              message: state.errorMessage ?? 'Inténtalo nuevamente.',
+              actionLabel: 'Reintentar',
+              onAction: _viewModel.retry,
+            ),
           );
         } else {
           content = _BalanceDetail(balance: balance);
@@ -113,7 +115,7 @@ class _VacationBalanceDetailScreenState extends State<VacationBalanceDetailScree
                 subtitle: balance?.employeeName ?? widget.employeeName,
                 onBack: navigator.canPop() ? () => navigator.maybePop() : null,
               ),
-              Expanded(child: content),
+              Expanded(child: RefreshIndicator(onRefresh: _viewModel.refresh, child: content)),
             ],
           ),
         );
@@ -131,6 +133,7 @@ class _BalanceDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
         AppSpacing.screenHorizontal,
         8,

@@ -49,11 +49,13 @@ class _MyBenefitsScreenState extends State<MyBenefitsScreen> {
         if (state.isLoading) {
           content = const SkeletonList(showAvatar: false);
         } else if (benefits == null) {
-          content = BenefitsMessageState(
-            title: 'No se pudieron cargar tus beneficios',
-            message: error ?? 'Inténtalo nuevamente.',
-            actionLabel: 'Reintentar',
-            onAction: _viewModel.load,
+          content = BenefitsScrollableMessage(
+            child: BenefitsMessageState(
+              title: 'No se pudieron cargar tus beneficios',
+              message: error ?? 'Inténtalo nuevamente.',
+              actionLabel: 'Reintentar',
+              onAction: _viewModel.load,
+            ),
           );
         } else {
           content = state.selectedTab == 0 ? _CurrentTab(benefits: benefits) : _DeliveredTab(delivered: benefits.delivered);
@@ -69,7 +71,10 @@ class _MyBenefitsScreenState extends State<MyBenefitsScreen> {
                   spacing: AppSpacing.s,
                   children: <Widget>[
                     FlowboardIndexTabs(
-                      labels: <String>['Vigentes (${state.currentCount})', 'Entregados (${state.deliveredCount})'],
+                      labels: <String>[
+                        _tabLabel('Vigentes', state.currentCount),
+                        _tabLabel('Entregados', state.deliveredCount),
+                      ],
                       selectedIndex: state.selectedTab,
                       onSelect: _viewModel.onTabSelected,
                     ),
@@ -85,7 +90,7 @@ class _MyBenefitsScreenState extends State<MyBenefitsScreen> {
                   ],
                 ),
               ),
-              Expanded(child: content),
+              Expanded(child: RefreshIndicator(onRefresh: _viewModel.load, child: content)),
             ],
           ),
         );
@@ -93,6 +98,9 @@ class _MyBenefitsScreenState extends State<MyBenefitsScreen> {
     );
   }
 }
+
+/// Tab label with its count, or the bare label while there is no loaded data to count.
+String _tabLabel(String label, int? count) => count == null ? label : '$label ($count)';
 
 EdgeInsets _listPadding(BuildContext context) => EdgeInsets.fromLTRB(
       AppSpacing.screenHorizontal,
@@ -110,6 +118,7 @@ class _CurrentTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final List<BenefitAssignment> recent = benefits.delivered.take(_recentDelivered).toList();
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: _listPadding(context),
       children: <Widget>[
         if (benefits.current.isEmpty)
@@ -144,12 +153,15 @@ class _DeliveredTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (delivered.isEmpty) {
-      return const BenefitsMessageState(
-        title: 'Aún no tienes beneficios entregados',
-        message: 'Cuando RR.HH. registre la entrega de un beneficio, lo verás aquí.',
+      return const BenefitsScrollableMessage(
+        child: BenefitsMessageState(
+          title: 'Aún no tienes beneficios entregados',
+          message: 'Cuando RR.HH. registre la entrega de un beneficio, lo verás aquí.',
+        ),
       );
     }
     return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: _listPadding(context),
       itemCount: delivered.length,
       separatorBuilder: (BuildContext context, int index) => const SizedBox(height: AppSpacing.itemGap),

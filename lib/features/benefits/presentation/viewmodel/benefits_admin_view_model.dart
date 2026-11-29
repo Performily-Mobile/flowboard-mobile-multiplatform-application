@@ -40,9 +40,10 @@ class BenefitsAdminViewModel extends ViewModel<BenefitsAdminUiState> {
   int _assignmentsRequest = 0;
 
   /// Loads both tabs; reloads never hide the data that is already visible.
-  void load() {
-    _loadCatalog();
-    _loadAssignments();
+  ///
+  /// It completes when both answers arrive, so pull to refresh hides its indicator at the end.
+  Future<void> load() async {
+    await Future.wait(<Future<void>>[_loadCatalog(), _loadAssignments()]);
   }
 
   /// Selects the tab [index] (0 catalog, 1 assignments).

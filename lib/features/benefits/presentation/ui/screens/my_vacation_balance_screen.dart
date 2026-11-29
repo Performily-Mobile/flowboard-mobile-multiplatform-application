@@ -55,11 +55,13 @@ class _MyVacationBalanceScreenState extends State<MyVacationBalanceScreen> {
         if (state.isLoading) {
           content = const SkeletonList(showAvatar: false);
         } else if (synced == null) {
-          content = BenefitsMessageState(
-            title: 'No se pudo cargar tu saldo',
-            message: state.errorMessage ?? 'Inténtalo nuevamente.',
-            actionLabel: 'Reintentar',
-            onAction: _viewModel.load,
+          content = BenefitsScrollableMessage(
+            child: BenefitsMessageState(
+              title: 'No se pudo cargar tu saldo',
+              message: state.errorMessage ?? 'Inténtalo nuevamente.',
+              actionLabel: 'Reintentar',
+              onAction: _viewModel.load,
+            ),
           );
         } else {
           content = _BalanceContent(
@@ -76,7 +78,7 @@ class _MyVacationBalanceScreenState extends State<MyVacationBalanceScreen> {
                 title: 'Saldo de vacaciones',
                 onBack: navigator.canPop() ? () => navigator.maybePop() : null,
               ),
-              Expanded(child: content),
+              Expanded(child: RefreshIndicator(onRefresh: _viewModel.load, child: content)),
             ],
           ),
         );
@@ -104,6 +106,7 @@ class _BalanceContent extends StatelessWidget {
     final VacationBalance balance = synced.balance;
     final String? error = errorMessage;
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
         AppSpacing.screenHorizontal,
         4,

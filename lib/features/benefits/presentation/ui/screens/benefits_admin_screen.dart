@@ -164,12 +164,12 @@ class _BenefitsAdminScreenState extends State<BenefitsAdminScreen> {
               ),
               Expanded(
                 child: catalog
-                    ? _CatalogTab(state: state, onTypeTap: _viewModel.requestToggleType, onRetry: _viewModel.load)
+                    ? _CatalogTab(state: state, onTypeTap: _viewModel.requestToggleType, onRefresh: _viewModel.load)
                     : _AssignmentsTab(
                         state: state,
                         onFilterSelected: _viewModel.onFilterSelected,
                         onAssignmentTap: _viewModel.showDeliveryDialog,
-                        onRetry: _viewModel.load,
+                        onRefresh: _viewModel.load,
                       ),
               ),
             ],
@@ -187,33 +187,42 @@ EdgeInsets _listPadding(BuildContext context) => EdgeInsets.fromLTRB(
       AppSpacing.fabClearance + MediaQuery.paddingOf(context).bottom,
     );
 
-/// Catalog (MA-60). Tapping a type lets HR activate or deactivate it.
+/// Catalog (MA-60). Tapping a type lets HR activate or deactivate it; pulling down reloads it.
 class _CatalogTab extends StatelessWidget {
-  const _CatalogTab({required this.state, required this.onTypeTap, required this.onRetry});
+  const _CatalogTab({required this.state, required this.onTypeTap, required this.onRefresh});
 
   final BenefitsAdminUiState state;
   final ValueChanged<BenefitType> onTypeTap;
-  final VoidCallback onRetry;
+  final RefreshCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    final String? error = state.catalogError;
     if (state.isLoadingCatalog) return const SkeletonList(showAvatar: false);
+    return RefreshIndicator(onRefresh: onRefresh, child: _content(context));
+  }
+
+  Widget _content(BuildContext context) {
+    final String? error = state.catalogError;
     if (error != null && state.benefitTypes.isEmpty) {
-      return BenefitsMessageState(
-        title: 'No se pudo cargar el catálogo',
-        message: error,
-        actionLabel: 'Reintentar',
-        onAction: onRetry,
+      return BenefitsScrollableMessage(
+        child: BenefitsMessageState(
+          title: 'No se pudo cargar el catálogo',
+          message: error,
+          actionLabel: 'Reintentar',
+          onAction: onRefresh,
+        ),
       );
     }
     if (state.benefitTypes.isEmpty) {
-      return const BenefitsMessageState(
-        title: 'El catálogo está vacío',
-        message: 'Crea el primer tipo de beneficio con el botón "Nuevo beneficio".',
+      return const BenefitsScrollableMessage(
+        child: BenefitsMessageState(
+          title: 'El catálogo está vacío',
+          message: 'Crea el primer tipo de beneficio con el botón "Nuevo beneficio".',
+        ),
       );
     }
     return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: _listPadding(context),
       itemCount: state.benefitTypes.length,
       separatorBuilder: (BuildContext context, int index) => const SizedBox(height: AppSpacing.itemGap),
@@ -238,19 +247,20 @@ class _CatalogTab extends StatelessWidget {
       <String?>[type.unit.label, type.hasBalance ? 'Maneja saldo' : type.description].whereType<String>().join(' · ');
 }
 
-/// Assignments to deliver or delivered (MA-62). Tapping one to deliver opens "Registrar entrega".
+/// Assignments to deliver or delivered (MA-62). Tapping one to deliver opens "Registrar entrega";
+/// pulling the list down reloads it.
 class _AssignmentsTab extends StatelessWidget {
   const _AssignmentsTab({
     required this.state,
     required this.onFilterSelected,
     required this.onAssignmentTap,
-    required this.onRetry,
+    required this.onRefresh,
   });
 
   final BenefitsAdminUiState state;
   final ValueChanged<AssignmentStatus> onFilterSelected;
   final ValueChanged<BenefitAssignment> onAssignmentTap;
-  final VoidCallback onRetry;
+  final RefreshCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -260,21 +270,26 @@ class _AssignmentsTab extends StatelessWidget {
     if (state.isLoadingAssignments) {
       content = const SkeletonList();
     } else if (error != null && state.assignments.isEmpty) {
-      content = BenefitsMessageState(
-        title: 'No se pudieron cargar las asignaciones',
-        message: error,
-        actionLabel: 'Reintentar',
-        onAction: onRetry,
+      content = BenefitsScrollableMessage(
+        child: BenefitsMessageState(
+          title: 'No se pudieron cargar las asignaciones',
+          message: error,
+          actionLabel: 'Reintentar',
+          onAction: onRefresh,
+        ),
       );
     } else if (state.assignments.isEmpty) {
-      content = BenefitsMessageState(
-        title: toDeliver ? 'No hay beneficios por entregar' : 'Aún no hay entregas',
-        message: toDeliver
-            ? 'Asigna un beneficio a un colaborador o a un área con el botón "Asignar beneficio".'
-            : 'Las entregas registradas aparecerán aquí.',
+      content = BenefitsScrollableMessage(
+        child: BenefitsMessageState(
+          title: toDeliver ? 'No hay beneficios por entregar' : 'Aún no hay entregas',
+          message: toDeliver
+              ? 'Asigna un beneficio a un colaborador o a un área con el botón "Asignar beneficio".'
+              : 'Las entregas registradas aparecerán aquí.',
+        ),
       );
     } else {
       content = ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: _listPadding(context),
         itemCount: state.assignments.length,
         separatorBuilder: (BuildContext context, int index) => const SizedBox(height: AppSpacing.itemGap),
@@ -296,7 +311,7 @@ class _AssignmentsTab extends StatelessWidget {
             labelOf: (AssignmentStatus status) => status == AssignmentStatus.assigned ? 'Por entregar' : 'Entregados',
           ),
         ),
-        Expanded(child: content),
+        Expanded(child: RefreshIndicator(onRefresh: onRefresh, child: content)),
       ],
     );
   }
