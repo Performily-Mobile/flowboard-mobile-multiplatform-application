@@ -28,7 +28,7 @@ class AreaAttendanceRow extends StatelessWidget {
               width: 104,
               child: Text(
                 attendance.areaName,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyMedium,
               ),

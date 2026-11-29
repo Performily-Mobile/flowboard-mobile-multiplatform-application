@@ -153,7 +153,7 @@ class PayrollListRow extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         title,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface),
                       ),

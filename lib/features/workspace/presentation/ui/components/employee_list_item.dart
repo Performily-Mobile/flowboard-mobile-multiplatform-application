@@ -5,7 +5,11 @@ import 'package:flowboard/features/workspace/domain/entity/employee.dart';
 import 'package:flowboard/features/workspace/presentation/ui/components/employee_avatar.dart';
 import 'package:flowboard/features/workspace/presentation/ui/components/status_chip.dart';
 
-/// Glass card of the employee list with avatar, name, job and status.
+/// Glass card of the employee list with avatar, name, position, area and status.
+///
+/// The position and the area go on their own lines, as in the Android app, so a long position
+/// ("Practicante de Recursos Humanos") is read whole instead of being cut together with the area.
+/// The status chip stays at the top, next to the name.
 class EmployeeListItem extends StatelessWidget {
   /// Creates the card.
   const EmployeeListItem({super.key, required this.employee, required this.onClick});
@@ -16,10 +20,12 @@ class EmployeeListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final Color muted = theme.colorScheme.onSurfaceVariant;
     return GlassCard(
       onTap: onClick,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSpacing.m,
         children: <Widget>[
           EmployeeAvatar(initials: employee.name.initials),
@@ -30,15 +36,21 @@ class EmployeeListItem extends StatelessWidget {
               children: <Widget>[
                 Text(
                   employee.name.sortableName,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyLarge?.copyWith(color: theme.colorScheme.onSurface),
                 ),
                 Text(
-                  employee.jobDescription,
+                  employee.positionTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                ),
+                Text(
+                  employee.areaName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),
               ],
             ),

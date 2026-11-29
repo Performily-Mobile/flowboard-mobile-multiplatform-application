@@ -59,7 +59,7 @@ class MyRequestCard extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       request.requestTypeName,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
                     ),
@@ -147,7 +147,7 @@ class ApprovalCard extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       RequestFormatters.shortName(request.requesterName),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
                     ),
@@ -192,6 +192,10 @@ class ApprovalCard extends StatelessWidget {
 }
 
 /// Card of a request of any employee: requester, type, dates, approver and status.
+///
+/// The type and the dates go on separate lines, so a long type ("Día libre por cumpleaños") never
+/// hides the dates, and the status chip sits at the top next to the name to leave the lines below
+/// the whole width of the card.
 class RequestListRow extends StatelessWidget {
   /// Creates the card.
   const RequestListRow({super.key, required this.request, required this.onTap});
@@ -207,6 +211,7 @@ class RequestListRow extends StatelessWidget {
       onTap: onTap,
       padding: _cardPadding,
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSpacing.m,
         children: <Widget>[
           RequestAvatar(name: request.requesterName),
@@ -215,28 +220,40 @@ class RequestListRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 2,
               children: <Widget>[
-                Text(
-                  RequestFormatters.shortName(request.requesterName),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: AppSpacing.s,
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        RequestFormatters.shortName(request.requesterName),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+                      ),
+                    ),
+                    RequestStatusChip(status: request.status),
+                  ],
                 ),
                 Text(
-                  '${request.requestTypeName} · ${RequestFormatters.shortRange(request.period)}',
-                  maxLines: 1,
+                  request.requestTypeName,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyMedium?.copyWith(color: muted),
                 ),
                 Text(
+                  RequestFormatters.shortRange(request.period),
+                  style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+                ),
+                Text(
                   RequestFormatters.approverLine(request),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(color: muted),
                 ),
               ],
             ),
           ),
-          RequestStatusChip(status: request.status),
         ],
       ),
     );
@@ -268,7 +285,7 @@ class RequestTypeRow extends StatelessWidget {
               children: <Widget>[
                 Text(
                   type.name,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
                 ),

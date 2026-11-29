@@ -50,13 +50,13 @@ class HomeRequestItem extends StatelessWidget {
                     children: <Widget>[
                       Text(
                         request.typeName,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
                       ),
                       Text(
                         period,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                       ),
