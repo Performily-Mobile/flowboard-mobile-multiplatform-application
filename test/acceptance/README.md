@@ -1,7 +1,7 @@
 # Acceptance criteria (Gherkin)
 
-This folder keeps the acceptance criteria of the User Stories of the Request and Workspace bounded
-contexts, written in Gherkin (Given-When-Then). There is one `.feature` file per User Story. The
+This folder keeps the acceptance criteria of the User Stories of the Request, Workspace and Benefits
+bounded contexts, written in Gherkin (Given-When-Then). There is one `.feature` file per User Story. The
 scenarios are the ones of section 2.4.1 of the project report, plus a few rules that the app checks
 before calling the API (for example, the 500 characters limit of a rejection reason).
 
